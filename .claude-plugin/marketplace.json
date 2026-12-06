@@ -1,0 +1,16 @@
+{
+  "name": "straits-ai",
+  "description": "straits.ai OSINT Exposure Desk plugins by Joseph Alexander Rein",
+  "owner": {
+    "name": "Joseph Alexander Rein",
+    "url": "https://github.com/jalexanderrein"
+  },
+  "plugins": [
+    {
+      "name": "assess-fund-exposure",
+      "source": "./plugins/assess-fund-exposure",
+      "description": "Assess a fund's exposure to a scenario with PESTEL agents, an advisory Financial Analyst and a three-part PDF report. Includes an MCP tool server.",
+      "category": "finance"
+    }
+  ]
+}

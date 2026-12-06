@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "assess-fund-exposure",
+  "displayName": "straits.ai OSINT Exposure Desk",
+  "version": "0.3.0",
+  "description": "See how a world event reaches every holding in a fund. A 20-role PESTEL agent workflow with an advisory Financial Analyst, a deterministic exposure calculator and validator, and a three-part PDF report (Executive Summary, Management Report, Technical Report).",
+  "author": {
+    "name": "Joseph Alexander Rein",
+    "url": "https://github.com/jalexanderrein"
+  },
+  "homepage": "https://straits-ai-financialdisruptionanalysis-osint.pplx.app",
+  "repository": "https://github.com/jalexanderrein/straits-ai-osint-exposure-desk",
+  "license": "MIT",
+  "keywords": [
+    "finance",
+    "fund",
+    "etf",
+    "risk",
+    "scenario-analysis",
+    "pestel",
+    "osint",
+    "geopolitics",
+    "mcp"
+  ],
+  "icon": "./.claude-plugin/icon.png"
+}

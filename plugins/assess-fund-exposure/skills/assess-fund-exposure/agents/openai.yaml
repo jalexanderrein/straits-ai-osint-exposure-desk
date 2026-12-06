@@ -1,0 +1,4 @@
+interface:
+  display_name: "PESTEL Fund Exposure"
+  short_description: "Three-part fund exposure report with PESTEL and financial analysis"
+  default_prompt: "Use $assess-fund-exposure to assess my fund and scenario, then give me the three-part PDF report."
