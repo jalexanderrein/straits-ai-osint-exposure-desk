@@ -1,3 +1,4 @@
+import GlobeReel from "@/components/cw/GlobeReel";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowRight, Command } from "lucide-react";
@@ -105,6 +106,12 @@ export default function Landing() {
           <p className="dim mt-3 text-xs">The demo replays a saved run on Goldman Sachs' GTEK ETF, holdings as of {D.fund.asof}.</p>
         </div>
         <Preview />
+      </section>
+
+      <section id="reel" className="mx-auto max-w-[1240px] px-5 pb-16 md:px-8">
+        <div className="eyebrow">In 40 seconds</div>
+        <h2 className="serif mt-3 max-w-[760px] text-[34px] leading-tight md:text-[42px]">Watch one event become three shocks, and three shocks reach your funds.</h2>
+        <div className="mt-8"><GlobeReel /></div>
       </section>
 
       <section id="how" className="border-y" style={{ background: "#0c1117" }}>

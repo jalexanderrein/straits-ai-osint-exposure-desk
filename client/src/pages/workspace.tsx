@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Search, X, ExternalLink, ArrowUpDown, FileText, Bell, BellOff, Play, ChevronRight, Command } from "lucide-react";
 import Sankey from "@/components/cw/Sankey";
+import FlowAnimator from "@/components/cw/FlowAnimator";
+import { chainGraph } from "@/lib/chainGraph";
 import { D, holdings, sources, metrics, byContribution, effectName, effectLens, lensColor, lensName, mid, dirLabel, Holding } from "@/lib/data";
 
 const VIEWS = [
   { id: "run", label: "Run" },
   { id: "chain", label: "Chain" },
+  { id: "animate", label: "Animate" },
   { id: "explore", label: "Holdings" },
   { id: "whatif", label: "What-if" },
   { id: "brief", label: "Brief" },
@@ -72,6 +75,7 @@ export default function Workspace({ params }: { params: { view?: string } }) {
         <main className="scroll min-w-0 flex-1" id="main">
           {view === "run" && <RunView onDone={() => nav("/app/chain")} />}
           {view === "chain" && <ChainView selected={selected} onSelect={pick} onEffect={pickEffect} />}
+          {view === "animate" && <AnimateView />}
           {view === "explore" && <ExploreView selected={selected} onSelect={pick} />}
           {view === "whatif" && <WhatIfView armed={armed} setArmed={setArmed} />}
           {view === "brief" && <BriefView />}
@@ -210,6 +214,29 @@ function ChainView({ selected, onSelect, onEffect }: { selected: string | null; 
         </div>
         <div className="dim mt-1 text-xs">Click a holding or an effect for its evidence. Grey holdings have unresolved exposure.</div>
       </section>
+    </div>
+  );
+}
+
+/* ---------------- animate ---------------- */
+function AnimateView() {
+  const [bound, setBound] = useState<"low" | "mid" | "high">("mid");
+  const [topN, setTopN] = useState(10);
+  const [ref, size] = useSize<HTMLDivElement>();
+  const g = useMemo(() => chainGraph(bound, topN), [bound, topN]);
+  const width = Math.max(760, size.w - (size.w >= 1024 ? 320 : 0) - 30);
+  return (
+    <div className="flex flex-col gap-3.5 p-4 md:p-5" ref={ref}>
+      <div>
+        <h1 className="text-xl font-semibold">Watch the impact travel, largest flows first</h1>
+        <p className="mut mt-1 max-w-[820px] text-[13.5px]">Each step draws one flow of GTEK's causal chain: event to lens, lens to effect, effect to holding. Within each stage the biggest flow goes first, so the order doubles as a priority list.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {(["low", "mid", "high"] as const).map((b) => <button key={b} className={`pill ${bound === b ? "on" : ""}`} onClick={() => setBound(b)} data-testid={`button-anim-bound-${b}`}>{b === "mid" ? "Midpoint" : b === "low" ? "Low bound" : "High bound"}</button>)}
+        <span className="mx-1 h-4 w-px bg-[var(--line2)]" />
+        {[5, 10, 15].map((n) => <button key={n} className={`pill ${topN === n ? "on" : ""}`} onClick={() => setTopN(n)} data-testid={`button-anim-top-${n}`}>Top {n}</button>)}
+      </div>
+      <FlowAnimator nodes={g.nodes} links={g.links} phases={g.phases} width={width} height={topN > 10 ? 660 : 560} />
     </div>
   );
 }
