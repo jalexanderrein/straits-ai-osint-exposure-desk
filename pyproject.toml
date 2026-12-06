@@ -1,0 +1,43 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "straits-osint-exposure-desk"
+version = "0.3.0"
+description = "MCP server: assess how a world event reaches every holding in a fund (PESTEL agents, exposure index, three-part PDF report)"
+readme = "plugins/assess-fund-exposure/README.md"
+requires-python = ">=3.9"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Joseph Alexander Rein" }]
+keywords = ["mcp", "model-context-protocol", "finance", "etf", "fund", "risk", "scenario-analysis", "pestel", "osint", "claude"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Financial and Insurance Industry",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Topic :: Office/Business :: Financial :: Investment",
+]
+dependencies = ["reportlab>=4.0", "pypdf>=4.0"]
+
+[project.urls]
+Homepage = "https://straits-ai-financialdisruptionanalysis-osint.pplx.app"
+Source = "https://github.com/jalexanderrein/straits-ai-osint-exposure-desk"
+Issues = "https://github.com/jalexanderrein/straits-ai-osint-exposure-desk/issues"
+
+[project.scripts]
+straits-osint-exposure-desk = "straits_exposure_desk.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["python/straits_exposure_desk"]
+exclude = ["**/__pycache__"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"plugins/assess-fund-exposure/mcp/server.py" = "straits_exposure_desk/server.py"
+"plugins/assess-fund-exposure/skills/assess-fund-exposure" = "straits_exposure_desk/skill"
+"examples" = "straits_exposure_desk/examples"
+
+[tool.hatch.build.targets.sdist]
+only-include = ["pyproject.toml", "LICENSE", "python", "examples", "plugins/assess-fund-exposure/README.md", "plugins/assess-fund-exposure/mcp/server.py", "plugins/assess-fund-exposure/skills/assess-fund-exposure"]
+exclude = ["**/__pycache__"]

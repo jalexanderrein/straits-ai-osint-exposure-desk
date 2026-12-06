@@ -1,0 +1,20 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.jalexanderrein/straits-osint-exposure-desk",
+  "title": "straits.ai OSINT Exposure Desk",
+  "description": "Assess how a world event reaches every fund holding: PESTEL agents, exposure index, PDF report.",
+  "version": "0.3.0",
+  "websiteUrl": "https://straits-ai-financialdisruptionanalysis-osint.pplx.app",
+  "repository": {
+    "url": "https://github.com/jalexanderrein/straits-ai-osint-exposure-desk",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "straits-osint-exposure-desk",
+      "version": "0.3.0",
+      "transport": { "type": "stdio" }
+    }
+  ]
+}

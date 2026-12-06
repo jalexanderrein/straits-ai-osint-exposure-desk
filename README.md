@@ -40,7 +40,20 @@ The plugin adds the `assess-fund-exposure` skill, the `/assess-fund-exposure:ass
 
 ### Any MCP client (Claude Desktop, Cursor and others)
 
-Clone the repo, then add this to the client's MCP config (for Claude Desktop, `claude_desktop_config.json`):
+Install from PyPI with `uvx` (no clone needed). Add this to the client's MCP config (for Claude Desktop, `claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "exposure-desk": {
+      "command": "uvx",
+      "args": ["straits-osint-exposure-desk==0.3.0"]
+    }
+  }
+}
+```
+
+The server is also listed in the official MCP Registry as `io.github.jalexanderrein/straits-osint-exposure-desk`. Or clone the repo and point the client at the script:
 
 ```json
 {
@@ -53,7 +66,7 @@ Clone the repo, then add this to the client's MCP config (for Claude Desktop, `c
 }
 ```
 
-The server has no dependencies beyond the Python standard library. Run `python3 plugins/assess-fund-exposure/mcp/server.py --self-check` to test it without a client.
+From a clone, the server has no dependencies beyond the Python standard library. Run `python3 plugins/assess-fund-exposure/mcp/server.py --self-check` to test it without a client.
 
 | Tool | What it does |
 |---|---|
@@ -73,7 +86,7 @@ The calling model does the research and the role calls; the server provides the 
 ```bash
 cd plugins/assess-fund-exposure/skills/assess-fund-exposure
 python3 scripts/pestel.py self-test
-python3 scripts/pestel.py calculate ../../examples/qqq-ai-chip-export-ban.trace.json
+python3 scripts/pestel.py calculate ../../../../examples/qqq-ai-chip-export-ban.trace.json
 ```
 
 ## Data and disclaimer

@@ -29,10 +29,23 @@ SERVER_NAME = "straits-osint-exposure-desk"
 SERVER_VERSION = "0.3.0"
 SUPPORTED_PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"]
 
-PLUGIN_ROOT = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parent.parent)
-SKILL_DIR = PLUGIN_ROOT / "skills" / "assess-fund-exposure"
+HERE = Path(__file__).resolve().parent
+
+
+def _locate() -> tuple[Path, Path]:
+    """Find the bundled skill and example runs.
+
+    Layouts: installed Python package (skill/ and examples/ beside this file),
+    Claude Code plugin (CLAUDE_PLUGIN_ROOT) or a clone of the repository.
+    """
+    if (HERE / "skill" / "scripts" / "pestel.py").exists():
+        return HERE / "skill", HERE / "examples"
+    root = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or HERE.parent)
+    return root / "skills" / "assess-fund-exposure", root.parent.parent / "examples"
+
+
+SKILL_DIR, EXAMPLES_DIR = _locate()
 PESTEL = SKILL_DIR / "scripts" / "pestel.py"
-EXAMPLES_DIR = PLUGIN_ROOT / "examples"
 ROLES = ["0", "1", "2", "3", "4a", "4b", "4c", "4d", "4e", "4f", "5", "6",
          "6F1", "6F2", "6F3", "6F4", "6F", "7A", "7B", "8"]
 ROLE_NAMES = {
@@ -291,7 +304,7 @@ TOOLS = [
     {
         "name": "list_examples",
         "title": "List bundled example runs",
-        "description": "List the bundled, fully reviewed example runs (GTEK Taiwan chip loss; QQQ US AI-chip export ban) with their validated headline metrics and trace paths, for trying calculate_metrics, validate_trace and render_report.",
+        "description": "List the fully reviewed example runs bundled with the Python package or repository (GTEK Taiwan chip loss; QQQ US AI-chip export ban) with their validated headline metrics and trace paths, for trying calculate_metrics, validate_trace and render_report.",
         "inputSchema": {"type": "object", "properties": {}},
         "annotations": {"readOnlyHint": True, "openWorldHint": False},
         "handler": tool_list_examples,
@@ -447,7 +460,14 @@ def self_check() -> int:
     return 1 if failures else 0
 
 
-if __name__ == "__main__":
+def main() -> None:
+    if "--version" in sys.argv:
+        print(f"{SERVER_NAME} {SERVER_VERSION}")
+        return
     if "--self-check" in sys.argv:
         sys.exit(self_check())
     serve()
+
+
+if __name__ == "__main__":
+    main()
