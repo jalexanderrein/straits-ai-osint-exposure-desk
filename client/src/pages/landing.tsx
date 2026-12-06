@@ -84,7 +84,7 @@ export default function Landing() {
     <div className="scroll h-full">
       <header className="mx-auto flex max-w-[1240px] items-center gap-6 px-5 py-5 md:px-8">
         <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-logo"><span className="logo-mark" aria-hidden />Causeway</Link>
-        <nav className="mut ml-auto hidden gap-6 text-[13.5px] md:flex"><a href="#how" className="hover:text-white">How it works</a><a href="#evidence" className="hover:text-white">Evidence standard</a><Link href="/app/brief" className="hover:text-white">Sample brief</Link></nav>
+        <nav className="mut ml-auto hidden gap-6 text-[13.5px] md:flex"><a href="#how" className="hover:text-white">How it works</a><a href="#evidence" className="hover:text-white">Evidence standard</a><Link href="/app/brief" className="hover:text-white">Sample brief</Link><Link href="/treasury/scenario" className="hover:text-white" data-testid="link-treasury">Treasury edition</Link></nav>
         <Link href="/app/chain" className="btn btn-sec ml-auto !py-2 text-[13px] md:ml-0" data-testid="link-open-app">Open the app</Link>
       </header>
 
@@ -145,7 +145,7 @@ export default function Landing() {
 
       <footer className="border-t">
         <div className="dim mx-auto flex max-w-[1240px] flex-wrap gap-x-6 gap-y-2 px-5 py-6 text-xs md:px-8">
-          <span>Causeway</span><span>Analysis aid, not investment advice.</span><span>Fund data: {D.fund.issuer}, {D.fund.asof}.</span>
+          <span>Causeway</span><span>Analysis aid, not investment advice.</span><span>Fund data: {D.fund.issuer}, {D.fund.asof}.</span><Link href="/treasury/scenario" className="hover:text-white md:hidden" data-testid="link-treasury-footer">Treasury edition</Link>
         </div>
       </footer>
     </div>

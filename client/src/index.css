@@ -71,3 +71,12 @@ table.grid-t tbody tr { cursor: pointer; } table.grid-t tbody tr:hover td { back
 .paper { background: #fbfaf7; color: #1b232c; }
 .paper table { color: #1b232c; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* Treasury edition print */
+@media print {
+  body, #root { background: #fff !important; color: #111 !important; height: auto !important; }
+  header, aside, nav, .btn { display: none !important; }
+  main.scroll { overflow: visible !important; }
+  .tbrief { background: #fff !important; color: #111 !important; box-shadow: none !important; padding: 0 !important; }
+}
+.tsel, tr.tsel td { background: rgba(79,209,197,.08); }

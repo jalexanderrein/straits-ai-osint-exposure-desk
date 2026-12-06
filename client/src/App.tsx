@@ -7,6 +7,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Workspace from "@/pages/workspace";
+import Treasury from "@/pages/treasury";
 
 function AppRouter() {
   return (
@@ -14,6 +15,8 @@ function AppRouter() {
       <Route path="/" component={Landing} />
       <Route path="/app" component={Workspace} />
       <Route path="/app/:view" component={Workspace} />
+      <Route path="/treasury" component={Treasury} />
+      <Route path="/treasury/:view" component={Treasury} />
       <Route component={NotFound} />
     </Switch>
   );
