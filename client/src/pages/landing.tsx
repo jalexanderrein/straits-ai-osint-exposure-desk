@@ -3,7 +3,9 @@ import AnalystReel from "@/components/cw/AnalystReel";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowRight, Command } from "lucide-react";
-import { D, metrics, holdings, sources, byContribution, lensColor } from "@/lib/data";
+import { GTEK, lensColor } from "@/lib/data";
+const { D, metrics, holdings, sources } = GTEK;
+const byContribution = [...holdings].sort((a, b) => (b.pts[0] + b.pts[1]) - (a.pts[0] + a.pts[1]));
 
 const PROMPT = "China strikes Taiwan; no Taiwan-made chips for five years";
 

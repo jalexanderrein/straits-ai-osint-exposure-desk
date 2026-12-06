@@ -1,5 +1,6 @@
 import raw from "@/data/treasury.json";
-import { D } from "@/lib/data";
+import { GTEK } from "@/lib/data";
+const { D } = GTEK;
 
 export type Lens = "POL" | "ECO" | "TEC" | "ENV";
 export type Tier = "assessed" | "screened" | "open";

@@ -4,8 +4,9 @@ import { Search, X, ExternalLink, ArrowUpDown, FileText, Bell, BellOff, Play, Ch
 import Sankey from "@/components/cw/Sankey";
 import FlowAnimator from "@/components/cw/FlowAnimator";
 import AnalystView from "@/components/cw/AnalystView";
+import FundAnalystView from "@/components/cw/FundAnalystView";
 import { chainGraph } from "@/lib/chainGraph";
-import { D, holdings, sources, metrics, byContribution, effectName, effectLens, lensColor, lensName, mid, dirLabel, Holding } from "@/lib/data";
+import { D, holdings, sources, metrics, byContribution, effectName, effectLens, lensColor, lensName, mid, dirLabel, statusLabel, Holding, UI, isGTEK, FUND, FUND_OPTIONS, setFund, stockCount, gradeRange } from "@/lib/data";
 
 const VIEWS = [
   { id: "run", label: "Run" },
@@ -18,7 +19,7 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number]["id"];
 
-const dirClass = (h: Holding) => (h.status === "unresolved" ? "t-unres" : h.dir === "downside" ? "t-down" : h.dir === "mixed" ? "t-mix" : "t-up");
+const dirClass = (h: Holding) => (h.status === "unresolved" ? "t-unres" : h.status === "below" ? "t-neutral" : h.dir === "downside" ? "t-down" : h.dir === "mixed" ? "t-mix" : "t-up");
 const issues = D.review.issues as any[];
 const issuesFor = (ids: string[]) => issues.filter((i) => i.affected_ids.some((a: string) => ids.includes(a)));
 
@@ -37,7 +38,7 @@ function useSize<T extends HTMLElement>() {
 export default function Workspace({ params }: { params: { view?: string } }) {
   const view = ((params.view as View) || "chain") as View;
   const [, nav] = useLocation();
-  const [selected, setSelected] = useState<string | null>("H-3711");
+  const [selected, setSelected] = useState<string | null>(UI.default_selected);
   const [effect, setEffect] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(() => typeof window !== "undefined" && window.innerWidth >= 768);
   const [palette, setPalette] = useState(false);
@@ -61,8 +62,9 @@ export default function Workspace({ params }: { params: { view?: string } }) {
       <header className="flex h-[52px] flex-none items-center gap-3 border-b px-4 md:px-5" style={{ background: "#0c1117" }}>
         <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-home"><span className="logo-mark" aria-hidden /><span className="whitespace-nowrap">straits.ai<span className="hidden font-medium sm:inline" style={{ color: "var(--mut, #9aa7b4)" }}> OSINT Exposure Desk</span></span></Link>
         <span className="dim hidden md:inline">/</span>
-        <span className="hidden min-w-0 max-w-[200px] truncate md:inline" data-testid="text-fund" title={`GTEK · ${D.fund.name}`}>GTEK · {D.fund.name}</span>
-        <span className="pill on hidden 2xl:inline" data-testid="status-release">Released · reviewer pass</span>
+        <span className="hidden min-w-0 max-w-[200px] truncate md:inline" data-testid="text-fund" title={`${D.fund.ticker} · ${D.fund.name}`}>{D.fund.ticker} · {D.fund.name}</span>
+        <select className="pill hidden bg-transparent md:inline" value={FUND} onChange={(e) => setFund(e.target.value as any)} aria-label="Choose fund run" data-testid="select-fund">{FUND_OPTIONS.map((f) => <option key={f.id} value={f.id} style={{ background: "#0c1117" }}>{f.label}</option>)}</select>
+        <span className="pill on hidden 2xl:inline" data-testid="status-release">Released · reviewer {D.review.verdict}</span>
         <nav className="ml-auto flex items-center gap-1.5 overflow-x-auto" aria-label="Views">
           {VIEWS.map((v) => (
             <button key={v.id} className={`pill ${view === v.id ? "on" : ""}`} onClick={() => nav(`/app/${v.id}`)} data-testid={`tab-${v.id}`}>{v.label}</button>
@@ -80,7 +82,7 @@ export default function Workspace({ params }: { params: { view?: string } }) {
           {view === "animate" && <AnimateView />}
           {view === "explore" && <ExploreView selected={selected} onSelect={pick} />}
           {view === "whatif" && <WhatIfView armed={armed} setArmed={setArmed} />}
-          {view === "analyst" && <AnalystView />}
+          {view === "analyst" && (isGTEK ? <AnalystView /> : <FundAnalystView />)}
           {view === "brief" && <BriefView />}
         </main>
         {showDrawer && (
@@ -103,7 +105,7 @@ function Rail({ view, nav }: { view: View; nav: (p: string) => void }) {
       <section>
         <div className="eyebrow mb-2">Scenario</div>
         <div className="panel2 p-3 text-[13px]" data-testid="text-scenario">{D.scenario.summary}
-          <div className="dim mono mt-2 text-[11px]">Horizon 5y · holdings {D.fund.asof}</div>
+          <div className="dim mono mt-2 text-[11px]">Horizon {UI.horizon} · holdings {D.fund.asof}</div>
         </div>
       </section>
       <section>
@@ -111,7 +113,7 @@ function Rail({ view, nav }: { view: View; nav: (p: string) => void }) {
         {lenses.map((l: any) => (
           <div key={l.code} className={`mt-2 grid grid-cols-[34px_1fr_36px] items-center gap-2 text-xs ${l.weight_pct ? "" : "opacity-40"}`} title={l.mechanism_or_zero_reason}>
             <span className="mono">{l.code}</span>
-            <div className="h-[7px] overflow-hidden rounded bg-[#1a232d]"><i className="block h-full" style={{ width: `${(l.weight_pct / 35) * 100}%`, background: lensColor[l.code] }} /></div>
+            <div className="h-[7px] overflow-hidden rounded bg-[#1a232d]"><i className="block h-full" style={{ width: `${(l.weight_pct / Math.max(...D.lenses.map((x: any) => x.weight_pct))) * 100}%`, background: lensColor[l.code] }} /></div>
             <span className="mono dim text-right">{l.weight_pct}%</span>
           </div>
         ))}
@@ -131,18 +133,20 @@ function Rail({ view, nav }: { view: View; nav: (p: string) => void }) {
 
 /* ---------------- run replay ---------------- */
 const conf = holdings.filter((h) => h.status === "confirmed").length;
+const unres = holdings.filter((h) => h.status === "unresolved").length;
+const below = holdings.length - conf - unres;
 const STEPS = [
   { role: "0", title: "Scenario clarified", body: `Froze the question: ${D.scenario.summary}` },
   { role: "1", title: "Fund and holdings", body: `Loaded ${holdings.length} stocks from the issuer's holdings file dated ${D.fund.asof}.` },
   { role: "2", title: "History compared", body: `Compared ${D.analogs.length} precedents: ${D.analogs.map((a: any) => a.event).join("; ")}.` },
-  { role: "3", title: "PESTEL routed", body: "Technological 35%, Political 25%, Economic 25%, Environmental 15%. Social and Legal set to zero." },
-  { role: "4a–f", title: "Specialists run", body: "Political, Economic, Technological and Environmental specialists ran; Social and Legal were skipped." },
+  { role: "3", title: "PESTEL routed", body: UI.routed },
+  { role: "4a–f", title: "Specialists run", body: UI.specialists },
   { role: "5", title: "Effects compiled", body: `Merged the findings into ${D.effects.length} effects without double counting.` },
-  { role: "6", title: "Holdings assessed", body: `Called every effect for all ${holdings.length} stocks with dated sources: ${conf} confirmed, ${holdings.length - conf} unresolved.` },
+  { role: "6", title: "Holdings assessed", body: `Called every effect for all ${holdings.length} stocks with dated sources: ${conf} confirmed, ${unres} unresolved${holdings.length - conf - unres ? `, ${holdings.length - conf - unres} below the materiality threshold` : ""}.` },
   { role: "calc", title: "Portfolio calculated", body: `Index ${metrics.index_bounds.low.toFixed(1)} to ${metrics.index_bounds.high.toFixed(1)} points; ${metrics.exposed_nav_pct_bounds.low.toFixed(1)}% of net assets confirmed exposed.` },
   { role: "7B", title: "Report drafted", body: "Drafted the headline, driver table, limitations and watch signals." },
-  { role: "8", title: "Challenged", body: `The independent reviewer rebuilt the headline from the 56 rows and raised ${issues.length} minor issues; fixes were routed back.` },
-  { role: "7B", title: "Released", body: "Released with the reviewer's pass." },
+  { role: "8", title: "Challenged", body: `The independent reviewer rebuilt the headline from the ${stockCount} rows and raised ${issues.length} ${issues.length === 1 ? "issue" : "issues"}${isGTEK ? "; fixes were routed back" : ""}.` },
+  { role: "7B", title: "Released", body: isGTEK ? "Released with the reviewer's pass." : `Released with the reviewer's ${D.review.verdict} verdict.` },
 ];
 
 function RunView({ onDone }: { onDone: () => void }) {
@@ -156,7 +160,7 @@ function RunView({ onDone }: { onDone: () => void }) {
     <div className="mx-auto max-w-[860px] p-5 md:p-8">
       <div className="eyebrow">Run replay · recorded agent outputs</div>
       <h1 className="mt-2 text-xl font-semibold">{D.scenario.text.charAt(0).toUpperCase() + D.scenario.text.slice(1)}</h1>
-      <p className="mut mt-1 text-[13px]">This replays the saved GTEK run step by step. Every line comes from the recorded trace.</p>
+      <p className="mut mt-1 text-[13px]">This replays the saved {D.fund.ticker} run step by step. Every line comes from the recorded trace.</p>
       <ol className="mt-6 flex flex-col gap-2">
         {STEPS.slice(0, n).map((s, i) => (
           <li key={i} className="panel fade-in flex gap-4 p-4" data-testid={`run-step-${i}`}>
@@ -182,12 +186,12 @@ function Kpis({ idx, confirmed, nav, label }: { idx: [number, number]; confirmed
   const db = metrics.direction_breakdown;
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <div className="panel p-3.5" data-testid="kpi-index"><div className="mut text-xs">Exposure index{label ? ` · ${label}` : ""}</div><div className="mono text-[24px] font-semibold">{idx[0].toFixed(1)}<span className="dim">–</span>{idx[1].toFixed(1)}</div><div className="text-xs" style={{ color: "var(--amb)" }}>{idx[0] < 20 ? "Light to heavy" : "Moderate to heavy"}</div></div>
-      <div className="panel p-3.5" data-testid="kpi-confirmed"><div className="mut text-xs">Confirmed stocks</div><div className="mono text-[24px] font-semibold">{confirmed}<span className="dim text-base"> / 56</span></div><div className="mut text-xs">{56 - confirmed} unresolved</div></div>
+      <div className="panel p-3.5" data-testid="kpi-index"><div className="mut text-xs">Exposure index{label ? ` · ${label}` : ""}</div><div className="mono text-[24px] font-semibold">{idx[0].toFixed(1)}<span className="dim">–</span>{idx[1].toFixed(1)}</div><div className="text-xs" style={{ color: "var(--amb)" }}>{isGTEK ? (idx[0] < 20 ? "Light to heavy" : "Moderate to heavy") : gradeRange(idx[0], idx[1])}</div></div>
+      <div className="panel p-3.5" data-testid="kpi-confirmed"><div className="mut text-xs">Confirmed stocks</div><div className="mono text-[24px] font-semibold">{confirmed}<span className="dim text-base"> / {stockCount}</span></div><div className="mut text-xs">{isGTEK ? `${56 - confirmed} unresolved` : `${unres} unresolved · ${below} below threshold`}</div></div>
       <div className="panel p-3.5" data-testid="kpi-nav"><div className="mut text-xs">Net assets confirmed exposed</div><div className="mono text-[24px] font-semibold">{nav.toFixed(1)}%</div><div className="mut text-xs">up to {metrics.exposed_nav_pct_bounds.high.toFixed(1)}%</div></div>
       <div className="panel p-3.5" data-testid="kpi-direction"><div className="mut text-xs">Direction, confirmed (base case)</div>
-        <div className="mono mt-1 text-lg font-semibold"><span style={{ color: "var(--red)" }}>{db[1].count}↓</span> <span style={{ color: "var(--amb)" }}>{db[2].count}↕</span> <span style={{ color: "var(--acc)" }}>{db[0].count}↑</span></div>
-        <div className="mut text-xs">downside · mixed · upside</div></div>
+        <div className="mono mt-1 text-lg font-semibold"><span style={{ color: "var(--red)" }}>{db[1].count}↓</span> <span style={{ color: "var(--amb)" }}>{db[2].count}↕</span> <span style={{ color: "var(--acc)" }}>{db[0].count}↑</span>{!isGTEK && <> <span className="dim">{db[3].count}?</span></>}</div>
+        <div className="mut text-xs">{isGTEK ? "downside · mixed · upside" : "down · mixed · up · undetermined"}</div></div>
     </div>
   );
 }
@@ -232,7 +236,7 @@ function AnimateView() {
     <div className="flex flex-col gap-3.5 p-4 md:p-5" ref={ref}>
       <div>
         <h1 className="text-xl font-semibold">Watch the impact travel, largest flows first</h1>
-        <p className="mut mt-1 max-w-[820px] text-[13.5px]">Each step draws one flow of GTEK's causal chain: event to lens, lens to effect, effect to holding. Within each stage the biggest flow goes first, so the order doubles as a priority list.</p>
+        <p className="mut mt-1 max-w-[820px] text-[13.5px]">Each step draws one flow of {D.fund.ticker}'s causal chain: event to lens, lens to effect, effect to holding. Within each stage the biggest flow goes first, so the order doubles as a priority list.</p>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         {(["low", "mid", "high"] as const).map((b) => <button key={b} className={`pill ${bound === b ? "on" : ""}`} onClick={() => setBound(b)} data-testid={`button-anim-bound-${b}`}>{b === "mid" ? "Midpoint" : b === "low" ? "Low bound" : "High bound"}</button>)}
@@ -265,12 +269,12 @@ function HoldingDetail({ id, onSelect }: { id: string; onSelect: (id: string) =>
   return (
     <div className="flex flex-col gap-3.5" data-testid="holding-detail">
       <div className="flex items-center justify-between"><span className="eyebrow">Holding</span>
-        <span className="mono dim text-[11px]">#{rank} of 56 by points
+        <span className="mono dim text-[11px]">#{rank} of {stockCount} by points
           <button className="pill ml-2 !px-2 !py-0.5" onClick={() => onSelect(byContribution[Math.max(0, rank - 2)].id)} aria-label="Previous holding" data-testid="button-prev">↑</button>
-          <button className="pill ml-1 !px-2 !py-0.5" onClick={() => onSelect(byContribution[Math.min(55, rank)].id)} aria-label="Next holding" data-testid="button-next">↓</button></span></div>
+          <button className="pill ml-1 !px-2 !py-0.5" onClick={() => onSelect(byContribution[Math.min(stockCount - 1, rank)].id)} aria-label="Next holding" data-testid="button-next">↓</button></span></div>
       <div><div className="text-xl font-semibold" data-testid="text-holding-name">{h.name}</div><div className="mut mono text-xs">{h.ticker} · {h.w.toFixed(2)}% of NAV</div></div>
       <div className="flex flex-wrap gap-1.5">
-        <span className={`tag ${dirClass(h)}`}>{h.status === "unresolved" ? "Unresolved" : dirLabel(h.dir)}</span>
+        <span className={`tag ${dirClass(h)}`}>{statusLabel(h)}</span>
         <span className="tag t-neutral">Severity {h.sev.low === h.sev.high ? h.sev.low : `${h.sev.low}–${h.sev.high}`} / 3</span>
         <span className="tag t-neutral mono">{h.pts[0].toFixed(2)}–{h.pts[1].toFixed(2)} pts</span>
       </div>
@@ -314,7 +318,7 @@ function EffectDetail({ id, onSelect }: { id: string; onSelect: (id: string) => 
       <div className="text-[13px]"><span className="mut">Applies if: </span>{e.applies_if}</div>
       <div className="text-[13px]"><span className="mut">Evidence needed: </span>{e.evidence_needed.join(", ")}</div>
       <div className="eyebrow">Holdings carrying it ({hs.length})</div>
-      <div className="flex flex-col">{hs.slice(0, 12).map((h) => <button key={h.id} onClick={() => onSelect(h.id)} className="flex items-center gap-2 border-b py-1.5 text-left text-[13px] hover:text-white" data-testid={`effect-holding-${h.id}`}><span className={`tag ${dirClass(h)}`}>{h.status === "unresolved" ? "Open" : dirLabel(h.dir)}</span>{h.name}<span className="mono dim ml-auto text-xs">{h.w.toFixed(2)}%</span></button>)}</div>
+      <div className="flex flex-col">{hs.slice(0, 12).map((h) => <button key={h.id} onClick={() => onSelect(h.id)} className="flex items-center gap-2 border-b py-1.5 text-left text-[13px] hover:text-white" data-testid={`effect-holding-${h.id}`}><span className={`tag ${dirClass(h)}`}>{h.status === "unresolved" ? "Open" : h.status === "below" ? "Minor" : dirLabel(h.dir)}</span>{h.name}<span className="mono dim ml-auto text-xs">{h.w.toFixed(2)}%</span></button>)}</div>
       <div className="eyebrow">Sources</div>
       <div className="flex flex-col gap-2">{e.source_ids.map((s: string) => <SourceCard key={s} id={s} />)}</div>
     </div>
@@ -324,7 +328,7 @@ function EffectDetail({ id, onSelect }: { id: string; onSelect: (id: string) => 
 /* ---------------- explore ---------------- */
 function ExploreView({ selected, onSelect }: { selected: string | null; onSelect: (id: string) => void }) {
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState<"all" | "confirmed" | "unresolved">("all");
+  const [status, setStatus] = useState<"all" | "confirmed" | "unresolved" | "below">("all");
   const [sort, setSort] = useState<{ k: string; d: 1 | -1 }>({ k: "pts", d: -1 });
   const rows = useMemo(() => {
     let r = holdings.filter((h) => (status === "all" || h.status === status) && (h.name + h.ticker).toLowerCase().includes(q.toLowerCase()));
@@ -340,8 +344,8 @@ function ExploreView({ selected, onSelect }: { selected: string | null; onSelect
     <div className="flex flex-col gap-3.5 p-4 md:p-5">
       <div className="flex flex-wrap items-center gap-2">
         <label className="panel flex min-w-[220px] flex-1 items-center gap-2 px-3 py-2 md:max-w-[340px]"><Search size={14} className="dim" /><span className="sr-only">Search holdings</span>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search 56 holdings" className="w-full bg-transparent text-[13px] outline-none" data-testid="input-search" /></label>
-        {(["all", "confirmed", "unresolved"] as const).map((s) => <button key={s} className={`pill ${status === s ? "on" : ""}`} onClick={() => setStatus(s)} data-testid={`filter-${s}`}>{s === "all" ? "All" : s === "confirmed" ? `Confirmed · ${conf}` : `Unresolved · ${56 - conf}`}</button>)}
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${stockCount} holdings`} className="w-full bg-transparent text-[13px] outline-none" data-testid="input-search" /></label>
+        {(below ? (["all", "confirmed", "unresolved", "below"] as const) : (["all", "confirmed", "unresolved"] as const)).map((s) => <button key={s} className={`pill ${status === s ? "on" : ""}`} onClick={() => setStatus(s)} data-testid={`filter-${s}`}>{s === "all" ? "All" : s === "confirmed" ? `Confirmed · ${conf}` : s === "below" ? `Below threshold · ${below}` : `Unresolved · ${isGTEK ? 56 - conf : unres}`}</button>)}
         <span className="dim ml-auto text-xs" data-testid="text-rowcount">{rows.length} shown · holdings {D.fund.asof}</span>
       </div>
       <div className="panel overflow-x-auto">
@@ -352,7 +356,7 @@ function ExploreView({ selected, onSelect }: { selected: string | null; onSelect
               <tr key={h.id} className={selected === h.id ? "sel" : ""} onClick={() => onSelect(h.id)} data-testid={`row-holding-${h.id}`}>
                 <td><div className="font-medium">{h.name}</div><div className="mono dim text-[11px]">{h.ticker}</div></td>
                 <td className="mono text-right">{h.w.toFixed(2)}%</td>
-                <td><span className={`tag ${dirClass(h)}`}>{h.status === "unresolved" ? "Unresolved" : dirLabel(h.dir)}</span></td>
+                <td><span className={`tag ${dirClass(h)}`}>{statusLabel(h)}</span></td>
                 <td className="mono">{h.sev.low === h.sev.high ? h.sev.low : `${h.sev.low}–${h.sev.high}`}</td>
                 <td><div className="flex items-center gap-2"><div className="relative h-1.5 w-28 rounded bg-[#1a232d]"><b className="absolute inset-y-0 rounded" style={{ left: `${(h.pts[0] / maxHi) * 100}%`, width: `${Math.max(2, ((h.pts[1] - h.pts[0]) / maxHi) * 100)}%`, background: h.status === "unresolved" ? "#5b6b7c" : "var(--red)" }} /></div><span className="mono whitespace-nowrap text-xs">{h.pts[0].toFixed(2)}–{h.pts[1].toFixed(2)}</span></div></td>
                 <td><div className="flex gap-1">{h.eff.map((e) => <span key={e} title={effectName[e]} className="h-2.5 w-2.5 rounded-full" style={{ background: lensColor[effectLens(e)] }} />)}</div></td>
@@ -367,7 +371,7 @@ function ExploreView({ selected, onSelect }: { selected: string | null; onSelect
 }
 
 /* ---------------- what-if ---------------- */
-const CASES = (D.sensitivity as any[]).map((c) => ({ ...c, short: c.case.startsWith("Base") ? "Base weights" : c.case.startsWith("Equal") ? "Equal weights" : c.case.startsWith("Chip") ? "Chip-heavy" : "No sanctions on China", detail: c.case.replace(/^[^A-Z]*?(Base weights|Equal weights|Chip-heavy|No sanctions on China)\s*/, "").replace(/[()]/g, "") }));
+const CASES = (D.sensitivity as any[]).map((c) => c.short ? c : ({ ...c, short: c.case.startsWith("Base") ? "Base weights" : c.case.startsWith("Equal") ? "Equal weights" : c.case.startsWith("Chip") ? "Chip-heavy" : "No sanctions on China", detail: c.case.replace(/^[^A-Z]*?(Base weights|Equal weights|Chip-heavy|No sanctions on China)\s*/, "").replace(/[()]/g, "") }));
 
 function WhatIfView({ armed, setArmed }: { armed: Record<number, boolean>; setArmed: (f: (a: Record<number, boolean>) => Record<number, boolean>) => void }) {
   const [ci, setCi] = useState(0);
@@ -406,7 +410,7 @@ function WhatIfView({ armed, setArmed }: { armed: Record<number, boolean>; setAr
             ))}
           </div>
           <div className="mt-5 grid gap-3 md:grid-cols-[1.3fr_1fr]">
-            <div className="panel2 p-3.5"><div className="eyebrow">What moves the range</div><p className="mt-1.5 text-[13px]">Removing sanctions on China cuts confirmed stocks from <b className="mono">32</b> to <b className="mono">20</b> and confirmed net assets from <b className="mono">58.1%</b> to <b className="mono">35.2%</b>. Reweighting the lenses moves the low end by less than <b className="mono">0.6</b> points.</p></div>
+            <div className="panel2 p-3.5"><div className="eyebrow">What moves the range</div>{UI.whatif_note ? <p className="mt-1.5 text-[13px]">{UI.whatif_note}</p> : <p className="mt-1.5 text-[13px]">Removing sanctions on China cuts confirmed stocks from <b className="mono">32</b> to <b className="mono">20</b> and confirmed net assets from <b className="mono">58.1%</b> to <b className="mono">35.2%</b>. Reweighting the lenses moves the low end by less than <b className="mono">0.6</b> points.</p>}</div>
             <div className="panel2 p-3.5"><div className="eyebrow">Why the band is wide</div><p className="mt-1.5 text-[13px]">{D.limitations[0]}</p></div>
           </div>
         </section>
@@ -447,12 +451,12 @@ function BriefView() {
         {([["board", "Board · one page"], ["pm", "Portfolio team"], ["audit", "Auditor"]] as const).map(([k, l]) => <button key={k} onClick={() => setAud(k)} className={`rounded-lg px-3 py-2 text-left text-[13px] ${aud === k ? "panel2 text-white" : "mut hover:text-white"}`} data-testid={`aud-${k}`}>{l}</button>)}
       </div>
       <article className="paper mx-auto w-full max-w-[720px] rounded p-6 shadow-[0_30px_90px_rgba(0,0,0,.55)] md:p-12" data-testid="brief-paper">
-        <div className="flex justify-between border-b-2 border-[#0f5f63] pb-2 text-[10.5px] font-bold tracking-[.08em] text-[#0f5f63]"><span>{aud === "audit" ? "PART III · TECHNICAL SUMMARY" : aud === "pm" ? "PART II · MANAGEMENT VIEW" : "PART I · EXECUTIVE SUMMARY"}</span><span>GTEK · HOLDINGS {D.fund.asof}</span></div>
-        <h1 className="serif mt-5 text-[30px] leading-tight text-[#111] md:text-[34px]">GTEK exposure to a five-year loss of Taiwan-made chips</h1>
+        <div className="flex justify-between border-b-2 border-[#0f5f63] pb-2 text-[10.5px] font-bold tracking-[.08em] text-[#0f5f63]"><span>{aud === "audit" ? "PART III · TECHNICAL SUMMARY" : aud === "pm" ? "PART II · MANAGEMENT VIEW" : "PART I · EXECUTIVE SUMMARY"}</span><span>{D.fund.ticker} · HOLDINGS {D.fund.asof}</span></div>
+        <h1 className="serif mt-5 text-[30px] leading-tight text-[#111] md:text-[34px]">{UI.title}</h1>
         <p className="mt-3 text-[14.5px] font-semibold text-[#111]">{first}</p>
         <p className="mt-2 text-[13px]">{rest.join(" ")}</p>
         <div className="my-5 grid grid-cols-3 gap-2.5">
-          {[[`${metrics.index_bounds.low.toFixed(1)}–${metrics.index_bounds.high.toFixed(1)}`, "Exposure index, moderate to heavy"], [`${metrics.confirmed_count} / 56`, "Stocks with confirmed exposure"], [`${metrics.exposed_nav_pct_bounds.low.toFixed(1)}%`, "Net assets confirmed exposed"]].map(([v, l]) => (
+          {[[`${metrics.index_bounds.low.toFixed(1)}–${metrics.index_bounds.high.toFixed(1)}`, `Exposure index, ${gradeRange(metrics.index_bounds.low, metrics.index_bounds.high).toLowerCase()}`], [`${metrics.confirmed_count} / ${stockCount}`, "Stocks with confirmed exposure"], [`${metrics.exposed_nav_pct_bounds.low.toFixed(1)}%`, "Net assets confirmed exposed"]].map(([v, l]) => (
             <div key={l} className="rounded-md border border-[#d9dcd6] p-2.5"><b className="mono block text-lg text-[#0f5f63] md:text-xl">{v}</b><span className="text-[11px] text-[#56616c]">{l}</span></div>))}
         </div>
         <h2 className="mb-1.5 mt-4 text-[10.5px] font-bold uppercase tracking-[.08em] text-[#0f5f63]">Largest drivers</h2>
@@ -461,15 +465,15 @@ function BriefView() {
         <h2 className="mb-1.5 mt-4 text-[10.5px] font-bold uppercase tracking-[.08em] text-[#0f5f63]">Watch signals</h2>
         <ul className="list-disc pl-4 text-[13px]">{D.indicators.map((t: any, i: number) => <li key={i} className="my-0.5">{t.observation}</li>)}</ul>
         {aud !== "board" && (<><h2 className="mb-1.5 mt-4 text-[10.5px] font-bold uppercase tracking-[.08em] text-[#0f5f63]">Limitations</h2><ul className="list-disc pl-4 text-[12.5px]">{D.limitations.slice(0, aud === "audit" ? 6 : 3).map((l: string, i: number) => <li key={i} className="my-0.5">{l}</li>)}</ul></>)}
-        {aud === "audit" && (<><h2 className="mb-1.5 mt-4 text-[10.5px] font-bold uppercase tracking-[.08em] text-[#0f5f63]">Reviewer issues ({issues.length}, all minor)</h2><ul className="list-disc pl-4 text-[12.5px]">{issues.map((r, i) => <li key={i} className="my-0.5"><span className="mono text-[11px]">owner {r.owner}</span> · {r.rule}</li>)}</ul><p className="mt-2 text-[12px] text-[#56616c]">{Object.keys(sources).length} dated sources cited across the run.</p></>)}
+        {aud === "audit" && (<><h2 className="mb-1.5 mt-4 text-[10.5px] font-bold uppercase tracking-[.08em] text-[#0f5f63]">Reviewer issues ({issues.length}{issues.every((r) => r.severity === "minor") ? ", all minor" : ""})</h2><ul className="list-disc pl-4 text-[12.5px]">{issues.map((r, i) => <li key={i} className="my-0.5"><span className="mono text-[11px]">owner {r.owner}</span> · {r.rule}</li>)}</ul><p className="mt-2 text-[12px] text-[#56616c]">{Object.keys(sources).length} dated sources cited across the run.</p></>)}
         <h2 className="mb-1.5 mt-4 text-[10.5px] font-bold uppercase tracking-[.08em] text-[#0f5f63]">Confidence</h2>
-        <p className="text-[13px]">Reviewed and released by the independent challenger. The range is wide because no filing quantifies revenue sensitivity to a war-driven recession.</p>
+        <p className="text-[13px]">{UI.confidence}</p>
       </article>
       <div className="flex flex-col gap-2.5">
         <div className="eyebrow">Deliver</div>
-        <a className="btn btn-pri justify-center" href="./GTEK_Three-Part-Report.pdf" target="_blank" rel="noopener noreferrer" data-testid="link-pdf"><FileText size={15} />Open full PDF report</a>
+        <a className="btn btn-pri justify-center" href={UI.pdf} target="_blank" rel="noopener noreferrer" data-testid="link-pdf"><FileText size={15} />Open full PDF report</a>
         <div className="eyebrow mt-4">Release checks</div>
-        <ul className="mut text-[12.5px] leading-7"><li>✓ Reviewer verdict: pass</li><li>✓ {issues.length} minor issues routed and fixed</li><li>✓ Index rebuilt from all 56 rows</li></ul>
+        <ul className="mut text-[12.5px] leading-7"><li>✓ Reviewer verdict: {D.review.verdict}</li><li>✓ {issues.length} {isGTEK ? "minor issues routed and fixed" : issues.length === 1 ? "issue recorded" : "issues recorded"}</li><li>✓ Index rebuilt from all {stockCount} rows</li></ul>
       </div>
     </div>
   );

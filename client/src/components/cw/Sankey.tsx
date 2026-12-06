@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react";
 import { sankey, sankeyLinkHorizontal } from "d3-sankey";
-import { holdings, byContribution, effectLens, effectName, lensColor, lensName, Holding } from "@/lib/data";
+import { holdings, byContribution, effectLens, effectName, lensColor, lensName, Holding, SHORT_EFFECT, ACTIVE_LENSES, UI } from "@/lib/data";
 
 type Bound = "low" | "mid" | "high";
 const val = (h: Holding, b: Bound) => (b === "low" ? h.pts[0] : b === "high" ? h.pts[1] : (h.pts[0] + h.pts[1]) / 2);
-const LENSES = ["TEC", "POL", "ECO", "ENV"];
-const EFFECTS = ["E-TEC-SUPPLY", "E-TEC-REBUILD", "E-POL-SANCTION", "E-ECO-DEMAND", "E-ECO-PRICE", "E-ENV-ASSET"];
+const LENSES = ACTIVE_LENSES;
+const EFFECTS = Object.keys(SHORT_EFFECT);
 
 export default function Sankey({ bound, topN, selected, onSelect, onEffect, width, height }: {
   bound: Bound; topN: number; selected: string | null; onSelect: (id: string) => void; onEffect: (id: string) => void; width: number; height: number;
@@ -36,7 +36,7 @@ export default function Sankey({ bound, topN, selected, onSelect, onEffect, widt
   }, [bound, topN, width, height]);
 
   const focus = hover ?? selected;
-  const SHORT: Record<string, string> = { "E-TEC-SUPPLY": "Taiwan supply lost", "E-TEC-REBUILD": "Rebuild elsewhere", "E-POL-SANCTION": "Sanctions, controls", "E-ECO-DEMAND": "Recession demand", "E-ECO-PRICE": "Scarcity pricing", "E-ENV-ASSET": "Facilities destroyed" };
+  const SHORT: Record<string, string> = SHORT_EFFECT;
   const linkOn = (l: any) => {
     if (!focus) return true;
     const s = l.source.id, t = l.target.id;
@@ -53,7 +53,7 @@ export default function Sankey({ bound, topN, selected, onSelect, onEffect, widt
     if (s.kind === "lens") return lensColor[s.id];
     return lensColor[effectLens(s.id)];
   };
-  const label = (n: any) => n.kind === "event" ? "Taiwan chips lost" : n.kind === "lens" ? lensName[n.id] : n.kind === "effect" ? SHORT[n.id] : n.kind === "others" ? `${n.n} other holdings` : n.h.name;
+  const label = (n: any) => n.kind === "event" ? UI.event_label : n.kind === "lens" ? lensName[n.id] : n.kind === "effect" ? SHORT[n.id] : n.kind === "others" ? `${n.n} other holdings` : n.h.name;
 
   return (
     <svg className="sankey" width={width} height={height} role="img" aria-label="Causal chain from the scenario to holdings">
@@ -80,7 +80,7 @@ export default function Sankey({ bound, topN, selected, onSelect, onEffect, widt
                 <text x={tx} y={(n.y0 + n.y1) / 2 + (n.kind === "effect" && h > 26 ? -2 : 4)} fontSize={12.5} fontWeight={isSel || n.kind === "lens" || n.kind === "event" ? 650 : 500}>{label(n)}</text>
                 {n.kind === "effect" && h > 26 && <text x={tx} y={(n.y0 + n.y1) / 2 + 13} fontSize={10.5} style={{ fill: "#6b7b8c" }} className="mono">{n.id} · {pts.toFixed(1)} pts</text>}
                 {right && <text x={n.x1 + 176} y={(n.y0 + n.y1) / 2 + 4} fontSize={11.5} textAnchor="end" className="mono" style={{ fill: "#9aa8b7" }}>{pts.toFixed(2)}</text>}
-                {n.kind === "event" && <text x={tx} y={(n.y0 + n.y1) / 2 + 20} fontSize={11.5} style={{ fill: "#9aa8b7" }}>for 5 years · {pts.toFixed(1)} pts</text>}
+                {n.kind === "event" && <text x={tx} y={(n.y0 + n.y1) / 2 + 20} fontSize={11.5} style={{ fill: "#9aa8b7" }}>for {UI.horizon === "12m" ? "12 months" : "5 years"} · {pts.toFixed(1)} pts</text>}
               </>
             )}
           </g>

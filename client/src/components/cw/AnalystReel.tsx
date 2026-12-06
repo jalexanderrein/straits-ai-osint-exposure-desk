@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Play, Pause, ArrowRight } from "lucide-react";
-import { D, lensColor, lensName } from "@/lib/data";
+import { GTEK, lensColor, lensName } from "@/lib/data";
+const { D } = GTEK;
 import { FUNDS, ALL_ON, calc, judgment, confidence } from "@/lib/treasury";
 
 /* "Analyst in your pocket" reel. Every figure shown comes from the saved GTEK run,

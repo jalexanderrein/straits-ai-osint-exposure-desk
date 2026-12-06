@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { Plus, X, Upload, ExternalLink, Printer, Check, Activity } from "lucide-react";
 import FlowAnimator, { FNode, FLink } from "@/components/cw/FlowAnimator";
-import { D, holdings, effectLens, lensColor, lensName } from "@/lib/data";
+import { GTEK, effectLens, lensColor, lensName } from "@/lib/data";
+const { D, holdings } = GTEK;
 import {
   FUNDS, SHARED, SHOCKS, SUGGESTED, MAX_FUNDS, ALL_ON, Fund, Queued, Result, Tier,
   calc, grade, combos, comboLabel, confidence, judgment, ach, swings, assumptions, ICD_SCALE, HYP, parseHoldings, rowPts, activeLenses, T,

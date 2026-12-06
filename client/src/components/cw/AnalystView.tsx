@@ -1,5 +1,6 @@
 import { Fragment, useState } from "react";
-import { holdings } from "@/lib/data";
+import { GTEK } from "@/lib/data";
+const { holdings } = GTEK;
 import fa from "@/data/fa.json";
 
 /* Financial Analyst agent (6F) view. Advisory only: every value below is computed from the
