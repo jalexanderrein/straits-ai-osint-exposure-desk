@@ -1,0 +1,13 @@
+{
+  "name": "straits-osint-exposure-desk",
+  "version": "0.3.0",
+  "description": "See how a world event reaches every holding in a fund: a 20-role PESTEL agent workflow, deterministic exposure calculator and validator, and a three-part PDF report. Local MCP server; no network calls.",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "exposure-desk": {
+      "command": "python3",
+      "args": ["${extensionPath}${/}plugins${/}assess-fund-exposure${/}mcp${/}server.py"],
+      "cwd": "${extensionPath}"
+    }
+  }
+}

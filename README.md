@@ -38,6 +38,14 @@ The analysis engine ships in this repo as a Claude plugin and an MCP tool server
 
 The plugin adds the `assess-fund-exposure` skill, the `/assess-fund-exposure:assess <fund> <scenario>` command and the `exposure-desk` MCP server. It needs Python 3.9+; PDF reports also need `pip install reportlab pypdf`.
 
+### Gemini CLI extension
+
+```sh
+gemini extensions install https://github.com/jalexanderrein/straits-ai-osint-exposure-desk
+```
+
+This adds the `exposure-desk` MCP server, the `assess-fund-exposure` skill and the `/assess <fund> <scenario>` command.
+
 ### Any MCP client (Claude Desktop, Cursor and others)
 
 Install from PyPI with `uvx` (no clone needed). Add this to the client's MCP config (for Claude Desktop, `claude_desktop_config.json`):
