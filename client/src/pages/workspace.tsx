@@ -62,6 +62,7 @@ export default function Workspace({ params }: { params: { view?: string } }) {
           {VIEWS.map((v) => (
             <button key={v.id} className={`pill ${view === v.id ? "on" : ""}`} onClick={() => nav(`/app/${v.id}`)} data-testid={`tab-${v.id}`}>{v.label}</button>
           ))}
+          <button className="pill" style={{ borderColor: "var(--acc2)", color: "var(--acc)" }} onClick={() => nav("/treasury/scenario")} data-testid="tab-treasury">Treasury desk</button>
           <button className="pill hidden items-center gap-1 sm:flex" onClick={() => setPalette(true)} data-testid="button-palette" aria-label="Open command palette"><Command size={12} />K</button>
         </nav>
       </header>

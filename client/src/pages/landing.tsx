@@ -85,7 +85,8 @@ export default function Landing() {
       <header className="mx-auto flex max-w-[1240px] items-center gap-6 px-5 py-5 md:px-8">
         <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-logo"><span className="logo-mark" aria-hidden />Causeway</Link>
         <nav className="mut ml-auto hidden gap-6 text-[13.5px] md:flex"><a href="#how" className="hover:text-white">How it works</a><a href="#evidence" className="hover:text-white">Evidence standard</a><Link href="/app/brief" className="hover:text-white">Sample brief</Link><Link href="/treasury/scenario" className="hover:text-white" data-testid="link-treasury">Treasury edition</Link></nav>
-        <Link href="/app/chain" className="btn btn-sec ml-auto !py-2 text-[13px] md:ml-0" data-testid="link-open-app">Open the app</Link>
+        <Link href="/treasury/scenario" className="btn btn-pri ml-auto !px-3 !py-2 text-[13px] md:ml-0" data-testid="link-treasury-header">Treasury desk</Link>
+        <Link href="/app/chain" className="btn btn-sec !py-2 text-[13px]" data-testid="link-open-app"><span className="hidden sm:inline">Open the app</span><span className="sm:hidden">App</span></Link>
       </header>
 
       <section className="mx-auto grid max-w-[1240px] items-center gap-10 px-5 pb-16 pt-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:pt-14">
