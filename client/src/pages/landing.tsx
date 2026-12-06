@@ -85,7 +85,7 @@ export default function Landing() {
   return (
     <div className="scroll h-full">
       <header className="mx-auto flex max-w-[1240px] items-center gap-6 px-5 py-5 md:px-8">
-        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-logo"><span className="logo-mark" aria-hidden /><span className="whitespace-nowrap">OSINT<span className="hidden sm:inline"> Exposure</span> Desk</span></Link>
+        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-logo"><span className="logo-mark" aria-hidden /><span className="whitespace-nowrap">straits.ai<span className="hidden font-medium sm:inline" style={{ color: "var(--mut, #9aa7b4)" }}> OSINT Exposure Desk</span></span></Link>
         <nav className="mut ml-auto hidden gap-6 text-[13.5px] md:flex"><a href="#how" className="hover:text-white">How it works</a><a href="#evidence" className="hover:text-white">Evidence standard</a><Link href="/app/brief" className="hover:text-white">Sample brief</Link><Link href="/treasury/scenario" className="hover:text-white" data-testid="link-treasury">Treasury edition</Link></nav>
         <Link href="/treasury/scenario" className="btn btn-pri ml-auto !px-3 !py-2 text-[13px] md:ml-0" data-testid="link-treasury-header">Treasury desk</Link>
         <Link href="/app/chain" className="btn btn-sec !py-2 text-[13px]" data-testid="link-open-app"><span className="hidden sm:inline">Open the app</span><span className="sm:hidden">App</span></Link>
@@ -93,7 +93,7 @@ export default function Landing() {
 
       <section className="mx-auto grid max-w-[1240px] items-center gap-10 px-5 pb-16 pt-8 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:pt-14">
         <div className="min-w-0">
-          <div className="eyebrow">Scenario exposure for funds</div>
+          <div className="eyebrow">Analyst department in your pocket · scenario exposure for funds</div>
           <h1 className="serif mt-4 text-[44px] leading-[1.04] md:text-[64px]">See how a world event reaches your portfolio.</h1>
           <p className="mut mt-5 max-w-[520px] text-[17px]">Type an event. Agents trace it through every holding, cite the evidence for each step, and a reviewer challenges the result before you see it.</p>
           <button onClick={() => nav("/app/run")} className="panel mt-7 flex w-full max-w-[540px] items-center gap-3 px-4 py-3.5 text-left hover:border-[var(--acc2)]" data-testid="button-scenario-input">
@@ -161,7 +161,7 @@ export default function Landing() {
 
       <footer className="border-t">
         <div className="dim mx-auto flex max-w-[1240px] flex-wrap gap-x-6 gap-y-2 px-5 py-6 text-xs md:px-8">
-          <span>OSINT Exposure Desk</span><span>Analysis aid, not investment advice.</span><span>Fund data: {D.fund.issuer}, {D.fund.asof}.</span><Link href="/treasury/scenario" className="hover:text-white md:hidden" data-testid="link-treasury-footer">Treasury edition</Link>
+          <span>straits.ai OSINT Exposure Desk · Analyst department in your pocket</span><span>Analysis aid, not investment advice.</span><span>Fund data: {D.fund.issuer}, {D.fund.asof}.</span><Link href="/treasury/scenario" className="hover:text-white md:hidden" data-testid="link-treasury-footer">Treasury edition</Link>
         </div>
       </footer>
     </div>

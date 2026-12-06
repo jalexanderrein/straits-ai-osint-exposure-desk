@@ -26,7 +26,7 @@ const SCENES = [
   { t: 6, title: "Chip supply breaks", body: "Buyers of Taiwan chips and parts lose supply. Fabs in Korea, Japan, Europe and the US run at limited capacity.", shock: "chip" },
   { t: 14, title: "Sanctions split the market", body: "Western sanctions on China at least as broad as Russia 2022, and Chinese countersanctions.", shock: "sanc" },
   { t: 21, title: "Demand falls worldwide", body: "A war-driven recession cuts spending; chip prices swing as supply tightens.", shock: "rec" },
-  { t: 27, title: "Funds reprice", body: "OSINT Exposure Desk scores every holding against each shock and adds them up without double counting.", shock: "funds" },
+  { t: 27, title: "Funds reprice", body: "straits.ai scores every holding against each shock and adds them up without double counting.", shock: "funds" },
   { t: 35, title: "Trace it, holding by holding", body: "Every number links to dated evidence, and an independent reviewer checks it before release.", shock: "cta" },
 ];
 const ROT: [number, number, number][] = [[0, 150, 14], [6, 121, 22], [14, 30, 34], [21, -75, 30], [27, -20, 15], [35, 110, 22], [40, 150, 14]];

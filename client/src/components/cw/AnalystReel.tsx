@@ -46,7 +46,7 @@ function Phone({ si, local }: { si: number; local: number }) {
         <div className="relative h-[540px] overflow-hidden rounded-[26px] border border-[#1c2631] bg-[#0d131a]">
           <div className="mx-auto mt-2 h-[18px] w-[86px] rounded-full bg-[#05080b]" aria-hidden />
           <div className="flex items-center justify-between border-b border-[#1c2631] px-4 pb-2 pt-2 text-[11px]">
-            <span className="flex items-center gap-1.5 font-semibold"><span className="logo-mark" aria-hidden />OSINT Desk</span>
+            <span className="flex items-center gap-1.5 font-semibold"><span className="logo-mark" aria-hidden />straits.ai</span>
             <span className="mono dim">GTEK</span>
           </div>
           <div key={si} className="fade-in space-y-2 px-3.5 py-3 text-[12px]">
@@ -169,6 +169,7 @@ export default function AnalystReel() {
               <div className="fade-in mb-4 flex flex-wrap gap-2">
                 <Link href="/app/run" className="btn btn-pri !py-2 text-[13px]" data-testid="link-analyst-app">Ask the GTEK question <ArrowRight size={14} /></Link>
                 <Link href="/treasury/tradecraft" className="btn btn-sec !py-2 text-[13px]" data-testid="link-analyst-tradecraft">See the tradecraft</Link>
+                <Link href="/app/analyst" className="btn btn-sec !py-2 text-[13px]" data-testid="link-analyst-fa">See the financial analyst</Link>
               </div>
             )}
             <div className="flex items-center gap-3">

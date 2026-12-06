@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { Search, X, ExternalLink, ArrowUpDown, FileText, Bell, BellOff, Play, ChevronRight, Command } from "lucide-react";
 import Sankey from "@/components/cw/Sankey";
 import FlowAnimator from "@/components/cw/FlowAnimator";
+import AnalystView from "@/components/cw/AnalystView";
 import { chainGraph } from "@/lib/chainGraph";
 import { D, holdings, sources, metrics, byContribution, effectName, effectLens, lensColor, lensName, mid, dirLabel, Holding } from "@/lib/data";
 
@@ -12,6 +13,7 @@ const VIEWS = [
   { id: "animate", label: "Animate" },
   { id: "explore", label: "Holdings" },
   { id: "whatif", label: "What-if" },
+  { id: "analyst", label: "Analyst" },
   { id: "brief", label: "Brief" },
 ] as const;
 type View = (typeof VIEWS)[number]["id"];
@@ -57,10 +59,10 @@ export default function Workspace({ params }: { params: { view?: string } }) {
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-[52px] flex-none items-center gap-3 border-b px-4 md:px-5" style={{ background: "#0c1117" }}>
-        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-home"><span className="logo-mark" aria-hidden /><span className="whitespace-nowrap">OSINT<span className="hidden sm:inline"> Exposure</span> Desk</span></Link>
+        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-home"><span className="logo-mark" aria-hidden /><span className="whitespace-nowrap">straits.ai<span className="hidden font-medium sm:inline" style={{ color: "var(--mut, #9aa7b4)" }}> OSINT Exposure Desk</span></span></Link>
         <span className="dim hidden md:inline">/</span>
-        <span className="hidden truncate md:inline" data-testid="text-fund">GTEK · {D.fund.name}</span>
-        <span className="pill on hidden lg:inline" data-testid="status-release">Released · reviewer pass</span>
+        <span className="hidden min-w-0 max-w-[200px] truncate md:inline" data-testid="text-fund" title={`GTEK · ${D.fund.name}`}>GTEK · {D.fund.name}</span>
+        <span className="pill on hidden 2xl:inline" data-testid="status-release">Released · reviewer pass</span>
         <nav className="ml-auto flex items-center gap-1.5 overflow-x-auto" aria-label="Views">
           {VIEWS.map((v) => (
             <button key={v.id} className={`pill ${view === v.id ? "on" : ""}`} onClick={() => nav(`/app/${v.id}`)} data-testid={`tab-${v.id}`}>{v.label}</button>
@@ -78,6 +80,7 @@ export default function Workspace({ params }: { params: { view?: string } }) {
           {view === "animate" && <AnimateView />}
           {view === "explore" && <ExploreView selected={selected} onSelect={pick} />}
           {view === "whatif" && <WhatIfView armed={armed} setArmed={setArmed} />}
+          {view === "analyst" && <AnalystView />}
           {view === "brief" && <BriefView />}
         </main>
         {showDrawer && (

@@ -1,4 +1,4 @@
-# Publishing OSINT Exposure Desk
+# Publishing straits.ai OSINT Exposure Desk
 
 Three ways to ship the same build (`npm run build` writes `dist/public`).
 
