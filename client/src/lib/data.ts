@@ -27,15 +27,13 @@ export type FundId = (typeof FUND_OPTIONS)[number]["id"];
 function chooseFund(): FundId {
   try {
     const q = new URLSearchParams(window.location.search).get("fund")?.toUpperCase();
-    if (q === "GTEK" || q === "QQQ") { localStorage.setItem("cw-fund", q); return q; }
-    if (localStorage.getItem("cw-fund") === "QQQ") return "QQQ";
-  } catch { /* storage unavailable: default */ }
+    if (q === "GTEK" || q === "QQQ") return q;
+  } catch { /* no URL access: default */ }
   return "GTEK";
 }
 export const FUND: FundId = chooseFund();
 export const isGTEK = FUND === "GTEK";
 export function setFund(id: FundId) {
-  try { localStorage.setItem("cw-fund", id); } catch { /* ignore */ }
   const u = new URL(window.location.href);
   u.searchParams.delete("fund");
   if (id !== "GTEK") u.searchParams.set("fund", id);
