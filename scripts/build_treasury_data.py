@@ -1,8 +1,9 @@
 """Build client/src/data/treasury.json for the Treasury experience.
 Tiers: assessed = agent-assessed GTEK holding (sourced domain rows reused by ticker);
 screened = listing-currency rule calibrated on GTEK-assessed holdings; open = not yet assessed (0-3 every lens)."""
-import json, openpyxl, collections
-R='/home/user/workspace/'
+import json, openpyxl, collections, os
+# Workspace root that holds gtek_run/ and causeway/; override with WORKSPACE_ROOT.
+R=os.environ.get('WORKSPACE_ROOT', os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))) + os.sep
 t=json.load(open(R+'gtek_run/trace_final.json')); ev=t['events']
 D=json.load(open(R+'causeway/client/src/data/gtek.json'))
 fund=[e for e in ev if e['role']=='1'][0]['payload']
