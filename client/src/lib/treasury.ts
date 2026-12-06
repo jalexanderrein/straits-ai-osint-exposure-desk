@@ -60,7 +60,7 @@ export const ALL_ON = { chip: true, sanc: true, rec: true };
 export const combos = SHOCKS.reduce<Record<string, boolean>[]>((acc, s) => acc.flatMap((c) => [{ ...c, [s.id]: true }, { ...c, [s.id]: false }]), [{}]);
 export const comboLabel = (c: Record<string, boolean>) => SHOCKS.filter((s) => c[s.id]).map((s) => s.short).join(" + ") || "No shocks";
 
-/* ---------- tradecraft (ICD 203 vocabulary; mapping rules are Causeway's, stated in the UI) ---------- */
+/* ---------- tradecraft (ICD 203 vocabulary; mapping rules are the desk's, stated in the UI) ---------- */
 export function confidence(f: Fund, r: Result): { level: "high" | "moderate" | "low"; why: string } {
   const a = f.coverage.assessed, s = f.coverage.screened, unresShare = r.U / Math.max(f.count, 1);
   if (a >= 90 && unresShare < 0.25) return { level: "high", why: `${a.toFixed(0)}% of net assets agent-assessed and under a quarter of stocks unresolved.` };
@@ -106,10 +106,10 @@ export function swings(funds: Fund[], on: Record<string, boolean>, n = 5) {
 }
 export const assumptions = [
   ...(D.scenario.assumptions as { kind: string; text: string }[]).map((a) => ({ ...a, origin: "GTEK run" })),
-  { kind: "method", origin: "Causeway Treasury", text: "Each shock maps to the PESTEL lens rows the agents scored; switching a shock off sets those severities to zero without reweighting the other lenses." },
-  { kind: "method", origin: "Causeway Treasury", text: "Holdings that also sit in GTEK reuse GTEK's agent-assessed severities, matched by ticker." },
-  { kind: "method", origin: "Causeway Treasury", text: "Taiwan-listed holdings not assessed by the agents get Environmental 2–3; mainland-listed get Political 3; Hong Kong-listed get Political 2–3. All other lenses stay open at 0–3." },
-  { kind: "method", origin: "Causeway Treasury", text: "Exposure is in index points per fund. Fund size is not used, so the system view ranks funds, not dollars at risk." },
+  { kind: "method", origin: "Treasury desk method", text: "Each shock maps to the PESTEL lens rows the agents scored; switching a shock off sets those severities to zero without reweighting the other lenses." },
+  { kind: "method", origin: "Treasury desk method", text: "Holdings that also sit in GTEK reuse GTEK's agent-assessed severities, matched by ticker." },
+  { kind: "method", origin: "Treasury desk method", text: "Taiwan-listed holdings not assessed by the agents get Environmental 2–3; mainland-listed get Political 3; Hong Kong-listed get Political 2–3. All other lenses stay open at 0–3." },
+  { kind: "method", origin: "Treasury desk method", text: "Exposure is in index points per fund. Fund size is not used, so the system view ranks funds, not dollars at risk." },
 ];
 
 /* ---------- CSV holdings upload (parsed in the browser, never sent anywhere) ---------- */

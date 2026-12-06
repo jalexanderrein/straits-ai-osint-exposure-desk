@@ -57,7 +57,7 @@ export default function Workspace({ params }: { params: { view?: string } }) {
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-[52px] flex-none items-center gap-3 border-b px-4 md:px-5" style={{ background: "#0c1117" }}>
-        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-home"><span className="logo-mark" aria-hidden />Causeway</Link>
+        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-home"><span className="logo-mark" aria-hidden /><span className="whitespace-nowrap">OSINT<span className="hidden sm:inline"> Exposure</span> Desk</span></Link>
         <span className="dim hidden md:inline">/</span>
         <span className="hidden truncate md:inline" data-testid="text-fund">GTEK · {D.fund.name}</span>
         <span className="pill on hidden lg:inline" data-testid="status-release">Released · reviewer pass</span>

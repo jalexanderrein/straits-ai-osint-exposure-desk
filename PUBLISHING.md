@@ -1,4 +1,4 @@
-# Publishing Causeway
+# Publishing OSINT Exposure Desk
 
 Three ways to ship the same build (`npm run build` writes `dist/public`).
 

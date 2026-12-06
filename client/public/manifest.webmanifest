@@ -1,6 +1,6 @@
 {
-  "name": "Causeway",
-  "short_name": "Causeway",
+  "name": "OSINT Exposure Desk",
+  "short_name": "OSINT Desk",
   "description": "Scenario exposure across funds, with sourced evidence and structured analytic checks.",
   "start_url": "./#/treasury/scenario",
   "scope": "./",

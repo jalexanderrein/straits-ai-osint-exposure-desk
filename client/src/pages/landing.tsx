@@ -1,4 +1,5 @@
 import GlobeReel from "@/components/cw/GlobeReel";
+import AnalystReel from "@/components/cw/AnalystReel";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { ArrowRight, Command } from "lucide-react";
@@ -84,7 +85,7 @@ export default function Landing() {
   return (
     <div className="scroll h-full">
       <header className="mx-auto flex max-w-[1240px] items-center gap-6 px-5 py-5 md:px-8">
-        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-logo"><span className="logo-mark" aria-hidden />Causeway</Link>
+        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-logo"><span className="logo-mark" aria-hidden /><span className="whitespace-nowrap">OSINT<span className="hidden sm:inline"> Exposure</span> Desk</span></Link>
         <nav className="mut ml-auto hidden gap-6 text-[13.5px] md:flex"><a href="#how" className="hover:text-white">How it works</a><a href="#evidence" className="hover:text-white">Evidence standard</a><Link href="/app/brief" className="hover:text-white">Sample brief</Link><Link href="/treasury/scenario" className="hover:text-white" data-testid="link-treasury">Treasury edition</Link></nav>
         <Link href="/treasury/scenario" className="btn btn-pri ml-auto !px-3 !py-2 text-[13px] md:ml-0" data-testid="link-treasury-header">Treasury desk</Link>
         <Link href="/app/chain" className="btn btn-sec !py-2 text-[13px]" data-testid="link-open-app"><span className="hidden sm:inline">Open the app</span><span className="sm:hidden">App</span></Link>
@@ -112,6 +113,13 @@ export default function Landing() {
         <div className="eyebrow">In 40 seconds</div>
         <h2 className="serif mt-3 max-w-[760px] text-[34px] leading-tight md:text-[42px]">Watch one event become three shocks, and three shocks reach your funds.</h2>
         <div className="mt-8"><GlobeReel /></div>
+      </section>
+
+      <section id="analyst" className="mx-auto max-w-[1240px] px-5 pb-16 md:px-8">
+        <div className="eyebrow">An analyst in your pocket</div>
+        <h2 className="serif mt-3 max-w-[820px] text-[34px] leading-tight md:text-[42px]">A quant, a financial analyst and a policy analyst, working one question together.</h2>
+        <p className="mut mt-3 max-w-[680px] text-[15.5px]">Six PESTEL specialists read the politics. Four financial subagents run the published formulas. A reviewer checks the arithmetic before you see it.</p>
+        <div className="mt-8"><AnalystReel /></div>
       </section>
 
       <section id="how" className="border-y" style={{ background: "#0c1117" }}>
@@ -153,7 +161,7 @@ export default function Landing() {
 
       <footer className="border-t">
         <div className="dim mx-auto flex max-w-[1240px] flex-wrap gap-x-6 gap-y-2 px-5 py-6 text-xs md:px-8">
-          <span>Causeway</span><span>Analysis aid, not investment advice.</span><span>Fund data: {D.fund.issuer}, {D.fund.asof}.</span><Link href="/treasury/scenario" className="hover:text-white md:hidden" data-testid="link-treasury-footer">Treasury edition</Link>
+          <span>OSINT Exposure Desk</span><span>Analysis aid, not investment advice.</span><span>Fund data: {D.fund.issuer}, {D.fund.asof}.</span><Link href="/treasury/scenario" className="hover:text-white md:hidden" data-testid="link-treasury-footer">Treasury edition</Link>
         </div>
       </footer>
     </div>

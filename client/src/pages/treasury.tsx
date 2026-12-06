@@ -68,7 +68,7 @@ export default function Treasury({ params }: { params: { view?: string } }) {
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-[52px] flex-none items-center gap-3 border-b px-4 md:px-5" style={{ background: "#0c1117" }}>
-        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-home"><span className="logo-mark" aria-hidden />Causeway</Link>
+        <Link href="/" className="flex items-center gap-2 font-bold" data-testid="link-home"><span className="logo-mark" aria-hidden /><span className="whitespace-nowrap">OSINT<span className="hidden sm:inline"> Exposure</span> Desk</span></Link>
         <span className="dim hidden md:inline">/</span>
         <span className="hidden truncate md:inline" data-testid="text-edition">Treasury · systemic scenario desk</span>
         <nav className="ml-auto flex items-center gap-1.5 overflow-x-auto" aria-label="Treasury views">
@@ -424,7 +424,7 @@ function TradecraftView({ funds, on, sat, queued }: Ctx) {
         <section className="panel2 p-4 lg:col-span-2">
           <div className="eyebrow mb-2">Likelihood terms (ICD 203)</div>
           <div className="flex flex-wrap gap-1.5">{ICD_SCALE.map(([t, p]) => <span key={t} className="pill"><b className="font-semibold text-[var(--tx)]">{t}</b> <span className="mono">{p}</span></span>)}</div>
-          <p className="dim mt-2 text-[11.5px]">Causeway's rule: a floor at or above a grade threshold from agent-assessed rows reads "very likely"; from screened rows, "likely". A range spanning thresholds is reported as not yet narrowed. Confidence is high, moderate or low, based on assessed coverage and unresolved share. Terms from <a className="ext" href="https://www.dni.gov/files/documents/ICD/ICD-203.pdf" target="_blank" rel="noreferrer">ICD 203</a>.</p>
+          <p className="dim mt-2 text-[11.5px]">The desk's rule: a floor at or above a grade threshold from agent-assessed rows reads "very likely"; from screened rows, "likely". A range spanning thresholds is reported as not yet narrowed. Confidence is high, moderate or low, based on assessed coverage and unresolved share. Terms from <a className="ext" href="https://www.dni.gov/files/documents/ICD/ICD-203.pdf" target="_blank" rel="noreferrer">ICD 203</a>.</p>
         </section>
       </div>
     </div>
