@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
-import { Plus, X, Upload, ExternalLink, Printer, Check, Activity } from "lucide-react";
+import { Plus, X, Upload, ExternalLink, Printer, Check, Activity, Play, Search, Loader2 } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 import FlowAnimator, { FNode, FLink } from "@/components/cw/FlowAnimator";
 import { GTEK, effectLens, lensColor, lensName } from "@/lib/data";
 const { D, holdings } = GTEK;
 import {
   FUNDS, SHARED, SHOCKS, SUGGESTED, MAX_FUNDS, ALL_ON, Fund, Queued, Result, Tier,
   calc, grade, combos, comboLabel, confidence, judgment, ach, swings, assumptions, ICD_SCALE, HYP, parseHoldings, rowPts, activeLenses, T,
+  Run, AnyLens, runCalc, fundMarkets, mktLabel, MKT_NAME, fundFromSec, SecFund,
 } from "@/lib/treasury";
 
 const TVIEWS = [
@@ -46,6 +48,7 @@ export default function Treasury({ params }: { params: { view?: string } }) {
   const [uploaded, setUploaded] = useState<Fund[]>([]);
   const [sel, setSel] = useState<string[]>(DEFAULT_SEL);
   const [requested, setRequested] = useState<Record<string, boolean>>({});
+  const [runs, setRuns] = useState<Run[]>([]);
 
   const all = useMemo(() => [...FUNDS, ...uploaded], [uploaded]);
   const funds = useMemo(() => all.filter((f) => sel.includes(f.id)), [all, sel]);
@@ -64,7 +67,7 @@ export default function Treasury({ params }: { params: { view?: string } }) {
   }, [funds, on, queued]);
 
   const activeCount = SHOCKS.filter((s) => on[s.id]).length;
-  const ctx = { on, setOn, queued, setQueued, all, funds, sel, setSel, uploaded, setUploaded, sat, requested, setRequested, nav };
+  const ctx = { on, setOn, queued, setQueued, all, funds, sel, setSel, uploaded, setUploaded, sat, requested, setRequested, nav, runs, setRuns };
 
   return (
     <div className="flex h-full flex-col">
@@ -86,7 +89,8 @@ export default function Treasury({ params }: { params: { view?: string } }) {
               <div key={s.id} className={`mb-1.5 flex items-center gap-2 text-[12.5px] ${on[s.id] ? "" : "opacity-40"}`}><i className="h-2 w-2 flex-none rounded-full" style={{ background: s.color }} />{s.short}<span className="mono dim ml-auto text-[11px]">{s.lenses.join("+")}</span></div>
             ))}
             {queued.map((q) => <div key={q.id} className="dim mb-1.5 flex items-center gap-2 text-[12.5px]"><i className="h-2 w-2 flex-none rounded-full border border-dashed border-[#6b7b8c]" />{q.label}<span className="ml-auto text-[10.5px]">queued</span></div>)}
-            <div className="dim mt-2 text-[11.5px]">{activeCount} of {SHOCKS.length} assessed shocks on · {queued.length} queued</div>
+            {runs.map((r: Run) => <div key={r.id} className="mb-1.5 flex items-center gap-2 text-[12.5px]"><i className="h-2 w-2 flex-none rounded-full bg-[#b392f0]" /><span className="truncate">{r.label}</span><span className="ml-auto whitespace-nowrap text-[10.5px] text-[#b392f0]">run</span></div>)}
+            <div className="dim mt-2 text-[11.5px]">{activeCount} of {SHOCKS.length} assessed shocks on · {queued.length} queued{runs.length ? ` · ${runs.length} run by rule` : ""}</div>
           </section>
           <section>
             <div className="eyebrow mb-2">Funds · {funds.length} of {MAX_FUNDS}</div>
@@ -137,9 +141,12 @@ function Title({ eyebrow, title, children }: { eyebrow: string; title: string; c
 }
 
 /* ---------------- scenario builder ---------------- */
-function ScenarioView({ on, setOn, queued, setQueued, funds, sat }: Ctx) {
+function ScenarioView({ on, setOn, queued, setQueued, funds, sat, runs, setRuns }: Ctx) {
   const [txt, setTxt] = useState("");
   const [lens, setLens] = useState("ECO");
+  const [draft, setDraft] = useState<{ label: string; lens: string; n: number } | null>(null);
+  const runRef = useRef<HTMLDivElement>(null);
+  const runNow = (label: string, l: string) => { if (!label.trim()) return; setDraft({ label: label.trim(), lens: l, n: Date.now() }); setTimeout(() => runRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 30); };
   const add = (label: string, l: string) => { if (!label.trim()) return; setQueued((q: Queued[]) => [...q, { id: "Q" + (q.length + 1) + Date.now(), label: label.trim(), lens: l }]); setTxt(""); };
   return (
     <div className="fade-in">
@@ -168,6 +175,7 @@ function ScenarioView({ on, setOn, queued, setQueued, funds, sat }: Ctx) {
             {["POL", "ECO", "SOC", "TEC", "ENV", "LEG"].map((l) => <option key={l} value={l}>{lensName[l]}</option>)}
           </select>
           <button className="btn btn-sec !py-2" onClick={() => add(txt, lens)} data-testid="button-add-shock"><Plus size={14} />Queue for agents</button>
+          <button className="btn btn-pri !py-2" onClick={() => runNow(txt, lens)} disabled={!txt.trim()} data-testid="button-run-shock"><Play size={14} />Run now</button>
         </div>
         <div className="mt-2 flex flex-wrap gap-1.5">{SUGGESTED.map((s) => <button key={s.label} className="pill" onClick={() => add(s.label, s.lens)} data-testid={`button-suggest-${s.lens}`}>{s.label}</button>)}</div>
         {queued.length > 0 && (
@@ -181,7 +189,10 @@ function ScenarioView({ on, setOn, queued, setQueued, funds, sat }: Ctx) {
           </ul>
         )}
         <p className="dim mt-2 text-[12px]">New shocks are not scored here. They add no points until the specialist agents assess them against dated evidence, so nothing on this screen is estimated without a source.</p>
+        <p className="dim mt-1 text-[12px]">To score a shock now, use Run now: it runs the scenario below with a stated screening rule, kept separate from the agent-assessed shocks.</p>
       </section>
+
+      <div ref={runRef}><RunPanel funds={funds} runs={runs} setRuns={setRuns} draft={draft} queue={add} /></div>
 
       <section className="panel mt-4 overflow-x-auto p-4">
         <div className="mb-3 flex items-center gap-3"><div className="eyebrow">Exposure by fund · {comboLabel(on)}</div>
@@ -207,8 +218,123 @@ function ScenarioView({ on, setOn, queued, setQueued, funds, sat }: Ctx) {
   );
 }
 
+/* ---------------- typed scenario runner (screening rule; added alongside the assessed shocks) ---------------- */
+const RUN_LENSES: AnyLens[] = ["POL", "ECO", "SOC", "TEC", "ENV", "LEG"];
+const SEV_LABEL: Record<number, string> = { 1: "Low", 2: "Medium", 3: "High" };
+function RunPanel({ funds, runs, setRuns, draft, queue }: { funds: Fund[]; runs: Run[]; setRuns: any; draft: { label: string; lens: string; n: number } | null; queue: (l: string, lens: string) => void }) {
+  const [label, setLabel] = useState("");
+  const [lenses, setLenses] = useState<AnyLens[]>(["ECO"]);
+  const [markets, setMarkets] = useState<string[]>([]);
+  const [sev, setSev] = useState<1 | 2 | 3>(3);
+  const [spill, setSpill] = useState<"none" | "open">("none");
+  const [cur, setCur] = useState<string | null>(null);
+  const [extra, setExtra] = useState("");
+  useEffect(() => { if (draft) { setLabel(draft.label); setLenses([draft.lens as AnyLens]); } }, [draft?.n]);
+  const mk = useMemo(() => fundMarkets(funds), [funds]);
+  const shown = useMemo(() => { const top = mk.slice(0, 14).map(([m]) => m); markets.forEach((m) => !top.includes(m) && top.push(m)); return top; }, [mk, markets]);
+  const share = Object.fromEntries(mk);
+  const flip = <T,>(xs: T[], x: T) => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
+  const ready = label.trim() && lenses.length && markets.length;
+  const run = () => { if (!ready) return; const r: Run = { id: "R" + Date.now(), label: label.trim(), lenses, markets, sev, spill, at: new Date().toLocaleString() }; setRuns((x: Run[]) => [r, ...x]); setCur(r.id); };
+  const active = runs.find((r) => r.id === cur) ?? runs[0];
+  const res = active ? funds.map((f) => ({ f, r: runCalc(f, active) })).sort((a, b) => b.r.lo - a.r.lo) : [];
+  return (
+    <section className="panel mt-4 p-4" data-testid="panel-run">
+      <div className="mb-1 flex items-center gap-2"><div className="eyebrow">Run a new scenario</div><span className="tag t-neutral ml-auto" style={{ color: "#b392f0" }}>Screened by rule</span></div>
+      <p className="mut mb-3 text-[13px]">Describe any event, say which lenses and markets it hits and how hard, and run it now across the selected funds. Scores come from the screening rule stated below, not from agents; queue it for agents to replace the rule with sourced calls.</p>
+      <textarea value={label} onChange={(e) => setLabel(e.target.value)} rows={2} placeholder="For example: a major earthquake halts Japanese chip-equipment makers for a year"
+        className="w-full rounded-md border bg-[#0c1117] px-3 py-2 text-[13.5px] outline-none focus:border-[var(--acc2)]" data-testid="input-run-label" />
+      <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_1fr]">
+        <div><div className="dim mb-1.5 text-[11.5px]">PESTEL lenses it works through</div>
+          <div className="flex flex-wrap gap-1.5">{RUN_LENSES.map((l) => <button key={l} className={`pill ${lenses.includes(l) ? "on" : ""}`} aria-pressed={lenses.includes(l)} onClick={() => setLenses((x) => flip(x, l))} data-testid={`run-lens-${l}`}>{lensName[l]}</button>)}</div></div>
+        <div><div className="dim mb-1.5 text-[11.5px]">Severity in the hit markets, and elsewhere</div>
+          <div className="flex flex-wrap gap-1.5">{([1, 2, 3] as const).map((n) => <button key={n} className={`pill ${sev === n ? "on" : ""}`} onClick={() => setSev(n)} data-testid={`run-sev-${n}`}>{SEV_LABEL[n]} ({n})</button>)}
+            <span className="mx-1 w-px bg-[var(--line2)]" />
+            <button className={`pill ${spill === "open" ? "on" : ""}`} onClick={() => setSpill("open")} data-testid="run-spill-open">Elsewhere unknown</button>
+            <button className={`pill ${spill === "none" ? "on" : ""}`} onClick={() => setSpill("none")} data-testid="run-spill-none">Elsewhere unaffected</button></div></div>
+      </div>
+      <div className="mt-3"><div className="dim mb-1.5 text-[11.5px]">Markets it hits · average share of the selected funds' net assets</div>
+        <div className="flex flex-wrap gap-1.5">{shown.map((m) => <button key={m} className={`pill ${markets.includes(m) ? "on" : ""}`} aria-pressed={markets.includes(m)} onClick={() => setMarkets((x) => flip(x, m))} data-testid={`run-mkt-${m}`}>{mktLabel(m)} <span className="mono">{share[m] != null ? share[m].toFixed(1) + "%" : "0%"}</span></button>)}
+          <select value={extra} onChange={(e) => { const v = e.target.value; if (v) setMarkets((x) => (x.includes(v) ? x : [...x, v])); setExtra(""); }} className="rounded-md border bg-[#0c1117] px-2 py-1 text-[12px]" aria-label="Add another market" data-testid="select-run-mkt">
+            <option value="">Other market…</option>{Object.entries(MKT_NAME).filter(([k]) => !shown.includes(k)).sort((a, b) => a[1].localeCompare(b[1])).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+          </select></div></div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button className="btn btn-pri !py-2" onClick={run} disabled={!ready} data-testid="button-run-scenario"><Play size={14} />Run scenario</button>
+        <button className="btn btn-sec !py-2" onClick={() => label.trim() && queue(label, lenses[0] ?? "ECO")} disabled={!label.trim()} data-testid="button-run-queue"><Plus size={14} />Also queue for agents</button>
+        {!ready && <span className="dim text-[12px]">Needs a description, at least one lens and at least one market.</span>}
+      </div>
+      <p className="dim mt-2 text-[11.5px]">Rule: a holding listed in a hit market scores the chosen severity on each chosen lens. A fund's unlisted remainder is split by the listing-currency mix in its holdings file. A holding whose market is unknown, or that sits outside the hit markets when "Elsewhere unknown" is on, stays open at 0 to that severity. Lenses weigh equally. Index points = weight × severity ÷ 3, so 100 means every holding at 3. Market = listing currency when not US dollars, else the issuer country in SEC filings. The rule sees where a holding is listed, not its supply chain: a US company that depends on the hit market scores 0 here, so set Elsewhere to unknown to show that risk as an open range, and queue the scenario for agents to resolve it.</p>
+
+      {runs.length > 0 && active && (
+        <div className="mt-4 border-t border-[var(--line)] pt-4" data-testid="run-results">
+          <div className="mb-2 flex flex-wrap items-center gap-1.5"><span className="dim mr-1 text-[11.5px]">Your runs</span>
+            {runs.map((r) => <span key={r.id} className={`pill inline-flex items-center gap-1.5 ${r.id === active.id ? "on" : ""}`}><button onClick={() => setCur(r.id)} className="max-w-[260px] truncate" data-testid="pill-run">{r.label}</button>
+              <button aria-label="Remove run" onClick={() => { setRuns((x: Run[]) => x.filter((y) => y.id !== r.id)); if (cur === r.id) setCur(null); }}><X size={12} /></button></span>)}</div>
+          <div className="mb-2 text-[13px]"><b>{active.label}</b> <span className="dim">· {active.lenses.map((l) => lensName[l]).join(", ")} · {active.markets.map(mktLabel).join(", ")} at {SEV_LABEL[active.sev].toLowerCase()} · elsewhere {active.spill === "open" ? "unknown" : "unaffected"} · run {active.at}</span></div>
+          <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-[13px]" data-testid="table-run">
+            <thead><tr className="dim text-left text-[11.5px]"><th className="pb-2 font-medium">Fund</th><th className="w-[26%] pb-2 font-medium">Index 0–100</th><th className="pb-2 font-medium">Points</th><th className="pb-2 font-medium">Grade</th><th className="pb-2 font-medium">In hit markets</th><th className="pb-2 font-medium">Largest holdings hit</th></tr></thead>
+            <tbody>{res.map(({ f, r }) => (
+              <tr key={f.id} className="border-t border-[var(--line)]" data-testid={`row-run-${f.id}`}>
+                <td className="py-2.5 pr-3"><div className="mono font-semibold">{f.id}</div><div className="dim max-w-[200px] truncate text-[11.5px]">{f.name}</div></td>
+                <td className="pr-4"><RangeBar lo={r.lo} hi={r.hi} /></td>
+                <td className="mono whitespace-nowrap pr-3">{r.lo.toFixed(1)}–{r.hi.toFixed(1)}</td>
+                <td className="whitespace-nowrap pr-3"><span className={`tag ${gradeTag(grade(r.lo))}`}>{cap(grade(r.lo))}</span>{grade(r.lo) !== grade(r.hi) && <><span className="dim"> to </span><span className={`tag ${gradeTag(grade(r.hi))}`}>{cap(grade(r.hi))}</span></>}</td>
+                <td className="mono pr-3">{r.hitNav.toFixed(1)}%{r.unknownNav > 0.5 && <div className="dim text-[10.5px]">{r.unknownNav.toFixed(1)}% market unknown</div>}</td>
+                <td className="text-[12px]">{r.hits.slice(0, 3).map((h) => <div key={h.t + h.n1} className="truncate"><span className="mut">{h.n1}</span> <span className="mono dim">{h.w.toFixed(2)}%</span></div>)}{!r.hits.length && <span className="dim">None</span>}</td>
+              </tr>))}</tbody></table></div>
+          <p className="dim mt-2 text-[11.5px]">Screened by rule from each fund's holdings file; not agent-assessed and not evidence about specific companies. Holdings data dates are on the Funds tab.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------------- fund search in SEC filings (added beside CSV upload) ---------------- */
+function SecSearch({ all, sel, setSel, setUploaded }: Ctx) {
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<{ symbol: string; series: string }[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const call = async (url: string) => { try { return await (await apiRequest("GET", url)).json(); } catch (e: any) { const m = String(e.message || e); const j = m.match(/\{.*\}/); throw new Error(j ? JSON.parse(j[0]).error : "The fund search service could not be reached."); } };
+  const search = async () => { if (!q.trim()) return; setMsg(null); setBusy("search"); try { setHits(await call(`/api/funds/search?q=${encodeURIComponent(q.trim())}`)); } catch (e: any) { setMsg({ ok: false, text: e.message }); } setBusy(null); };
+  const add = async (sym: string) => {
+    if (all.some((f: Fund) => f.id === sym)) { setMsg({ ok: false, text: `${sym} is already loaded.` }); return; }
+    setMsg(null); setBusy(sym);
+    try {
+      const d: SecFund = await call(`/api/funds/holdings?ticker=${encodeURIComponent(sym)}`);
+      const f = fundFromSec(d);
+      setUploaded((u: Fund[]) => [...u, f]);
+      const room = sel.length < MAX_FUNDS;
+      if (room) setSel((s: string[]) => [...s, f.id]);
+      setMsg({ ok: true, text: `${f.id} added: ${f.count.toLocaleString()} holdings from ${f.asof}.${room ? "" : ` Not selected, because ${MAX_FUNDS} funds are already selected.`}` });
+    } catch (e: any) { setMsg({ ok: false, text: e.message }); }
+    setBusy(null);
+  };
+  return (
+    <section className="panel mb-4 p-4" data-testid="panel-sec-search">
+      <div className="eyebrow mb-2">Find a fund in SEC filings</div>
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && search()} placeholder="Ticker of a US-registered fund or ETF, for example ARKF or SOXX"
+          className="min-w-0 flex-1 rounded-md border bg-[#0c1117] px-3 py-2 text-[13.5px] outline-none focus:border-[var(--acc2)]" data-testid="input-fund-search" aria-label="Fund ticker" />
+        <button className="btn btn-sec !py-2" onClick={search} disabled={!!busy} data-testid="button-fund-search">{busy === "search" ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />}Search</button>
+      </div>
+      {hits && (hits.length ? (
+        <ul className="mt-3 divide-y divide-[var(--line)]">{hits.map((h) => (
+          <li key={h.symbol + h.series} className="flex items-center gap-3 py-2 text-[13px]" data-testid={`row-sec-${h.symbol}`}>
+            <span className="mono w-[64px] font-semibold">{h.symbol}</span><span className="dim mono text-[11.5px]">SEC series {h.series}</span>
+            <button className="btn btn-sec ml-auto !py-1.5 text-[12.5px]" onClick={() => add(h.symbol)} disabled={!!busy || all.some((f: Fund) => f.id === h.symbol)} data-testid={`button-add-${h.symbol}`}>
+              {busy === h.symbol ? <><Loader2 size={13} className="animate-spin" />Reading filing…</> : all.some((f: Fund) => f.id === h.symbol) ? <><Check size={13} />Loaded</> : <><Plus size={13} />Add</>}</button>
+          </li>))}</ul>
+      ) : <p className="dim mt-2 text-[12.5px]">No fund ticker starts with "{q.trim().toUpperCase()}" in the SEC's fund list.</p>)}
+      {msg && <div className={`mt-2 text-[12.5px] ${msg.ok ? "text-[var(--acc)]" : "text-[var(--red)]"}`} role={msg.ok ? "status" : "alert"} data-testid="text-sec-msg">{msg.text}</div>}
+      <p className="dim mt-2 text-[11.5px]">Holdings come from the fund's latest public Form N-PORT on <a className="ext" href="https://www.sec.gov/edgar/search/" target="_blank" rel="noreferrer">SEC EDGAR</a>, which lags the report date by up to about two months. Holdings shared with GTEK reuse the agents' calls; the rest are screened by listing market or left open, the same as CSV uploads. Unit trusts such as SPY don't file N-PORT; upload their CSV instead.</p>
+    </section>
+  );
+}
+
 /* ---------------- funds ---------------- */
-function FundsView({ all, sel, setSel, setUploaded, uploaded, requested, setRequested }: Ctx) {
+function FundsView(ctx: Ctx) {
+  const { all, sel, setSel, setUploaded, uploaded, requested, setRequested } = ctx;
   const [err, setErr] = useState<string | null>(null);
   const toggle = (id: string) => setSel((s: string[]) => (s.includes(id) ? (s.length > 1 ? s.filter((x) => x !== id) : s) : s.length < MAX_FUNDS ? [...s, id] : s));
   const onFile = async (file: File) => {
@@ -234,6 +360,7 @@ function FundsView({ all, sel, setSel, setUploaded, uploaded, requested, setRequ
         <span className="dim text-[12px]">Columns: Name or Ticker, Weight, optional Currency. Parsed in your browser only.</span>
       </div>
       {err && <div className="panel2 mb-3 p-3 text-[13px] text-[var(--red)]" role="alert">{err}</div>}
+      <SecSearch {...ctx} />
       <div className="grid gap-3 md:grid-cols-2">
         {all.map((f: Fund) => { const on = sel.includes(f.id); return (
           <div key={f.id} className={`panel p-4 ${on ? "" : "opacity-60"}`} style={{ borderColor: on ? "var(--acc2)" : undefined }} data-testid={`card-fund-${f.id}`}>

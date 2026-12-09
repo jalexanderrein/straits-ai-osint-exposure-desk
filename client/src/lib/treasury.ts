@@ -4,7 +4,7 @@ const { D } = GTEK;
 
 export type Lens = "POL" | "ECO" | "TEC" | "ENV";
 export type Tier = "assessed" | "screened" | "open";
-export type Row = { t: string; n1: string; w: number; tol: number; tier: Tier; sev: Record<Lens, [number, number]>; dir: string; n?: number; group?: boolean; cur?: string };
+export type Row = { t: string; n1: string; w: number; tol: number; tier: Tier; sev: Record<Lens, [number, number]>; dir: string; n?: number; group?: boolean; cur?: string; ctry?: string | null; mix?: Record<string, number> };
 export type Fund = { id: string; name: string; issuer: string; asof: string; src: string; url: string | null; count: number; coverage: Record<Tier, number>; counts: Record<Tier, number>; rows: Row[]; uploaded?: boolean };
 
 export const T = raw as any;
@@ -139,4 +139,84 @@ export function parseHoldings(text: string, id: string, rules = T.rules): Fund |
   const cov = { assessed: 0, screened: 0, open: 0 } as Record<Tier, number>; const cnt = { assessed: 0, screened: 0, open: 0 } as Record<Tier, number>;
   rows.forEach((r) => { cov[r.tier] += r.w; cnt[r.tier]++; });
   return { id, name: `${id} (uploaded holdings)`, issuer: "Uploaded by analyst", asof: "as uploaded", src: "Analyst upload, parsed in this browser", url: null, count: rows.length, coverage: cov, counts: cnt, rows, uploaded: true };
+}
+
+/* ---------- typed scenarios, run now with a stated screening rule (added; the assessed shocks above are unchanged) ---------- */
+export const CUR_MKT: Record<string, string> = {
+  USD: "US", TWD: "TW", HKD: "HK", CNY: "CN", CNH: "CN", JPY: "JP", KRW: "KR", INR: "IN", EUR: "EU", GBP: "GB", CHF: "CH", CAD: "CA",
+  AUD: "AU", SGD: "SG", SAR: "SA", BRL: "BR", ZAR: "ZA", MXN: "MX", SEK: "SE", DKK: "DK", NOK: "NO", ILS: "IL", IDR: "ID", THB: "TH",
+  MYR: "MY", PHP: "PH", AED: "AE", QAR: "QA", KWD: "KW", TRY: "TR", PLN: "PL", CLP: "CL", NZD: "NZ", HUF: "HU", CZK: "CZ", COP: "CO", PEN: "PE",
+};
+export const MKT_NAME: Record<string, string> = {
+  US: "United States", TW: "Taiwan", HK: "Hong Kong", CN: "Mainland China", JP: "Japan", KR: "South Korea", IN: "India", EU: "Eurozone",
+  GB: "United Kingdom", CH: "Switzerland", CA: "Canada", AU: "Australia", SG: "Singapore", SA: "Saudi Arabia", BR: "Brazil", ZA: "South Africa",
+  MX: "Mexico", SE: "Sweden", DK: "Denmark", NO: "Norway", IL: "Israel", ID: "Indonesia", TH: "Thailand", MY: "Malaysia", PH: "Philippines",
+  AE: "UAE", QA: "Qatar", KW: "Kuwait", TR: "Turkey", PL: "Poland", CL: "Chile", NZ: "New Zealand", HU: "Hungary", CZ: "Czechia", CO: "Colombia", PE: "Peru",
+  NL: "Netherlands", DE: "Germany", FR: "France", IE: "Ireland", LU: "Luxembourg", KY: "Cayman Islands", BM: "Bermuda", ES: "Spain", IT: "Italy",
+};
+const EURO = new Set(["DE", "FR", "NL", "IE", "LU", "ES", "IT", "BE", "AT", "FI", "PT", "GR"]);
+/* Market of a holding: its listing currency when not US dollars, else the issuer country SEC reports. Unknown stays null. */
+export function marketOf(r: { cur?: string; ctry?: string | null }): string | null {
+  const c = (r.cur || "").toUpperCase();
+  if (c && c !== "USD" && CUR_MKT[c]) return CUR_MKT[c];
+  if (r.ctry) return EURO.has(r.ctry) ? "EU" : r.ctry;
+  if (c === "USD") return "US";
+  return null;
+}
+export const mktLabel = (m: string) => MKT_NAME[m] ?? m;
+
+export type AnyLens = "POL" | "ECO" | "SOC" | "TEC" | "ENV" | "LEG";
+export type Run = { id: string; label: string; lenses: AnyLens[]; markets: string[]; sev: 1 | 2 | 3; spill: "none" | "open"; at: string };
+export type RunRow = { t: string; n1: string; w: number; mkt: string | null; lo: number; hi: number; hit: boolean };
+export type RunResult = { lo: number; hi: number; hitNav: number; unknownNav: number; hits: RunRow[]; count: number };
+
+/* Screening rule, stated in the UI: a holding listed in a hit market scores the chosen severity on every chosen lens;
+   a holding with an unknown market stays open; a fund's unlisted remainder is split by the listing-currency mix in its issuer file at 0 to that severity; elsewhere it is 0, or open at 0 to that severity when
+   spillover is "unknown". Lenses weigh equally. Index = sum of weight x severity / 3, so 100 means every holding at 3. */
+export function runCalc(f: Fund, run: Run): RunResult {
+  let lo = 0, hi = 0, hitNav = 0, unknownNav = 0; const hits: RunRow[] = [];
+  const mk = new Set(run.markets);
+  for (const r of f.rows) {
+    if (r.group) {
+      /* Remainder rows carry their listing-currency mix from the issuer file; without one the market is unknown. */
+      const tot = r.mix ? Object.values(r.mix).reduce((a, v) => a + v, 0) : 0;
+      if (!tot) { hi += (r.w + r.tol) * run.sev / 3; unknownNav += r.w; continue; }
+      const hw = Object.entries(r.mix!).reduce((a, [c, v]) => a + (CUR_MKT[c] && mk.has(CUR_MKT[c]) ? v : 0), 0) * r.w / tot;
+      const pl = Math.max(hw - r.tol, 0) * run.sev / 3; lo += pl; hi += (hw + r.tol) * run.sev / 3 + (run.spill === "open" ? (r.w - hw) * run.sev / 3 : 0);
+      if (hw > 0.005) { hitNav += hw; hits.push({ t: r.t, n1: r.n1 + (r.n ? ` (${r.n.toLocaleString()})` : ""), w: hw, mkt: null, lo: pl, hi: pl, hit: true }); }
+      continue;
+    }
+    const m = marketOf(r);
+    let a = 0, b = 0, hit = false;
+    if (m && mk.has(m)) { a = b = run.sev; hit = true; hitNav += r.w; }
+    else if (!m) { b = run.sev; unknownNav += r.w; }
+    else if (run.spill === "open") b = run.sev;
+    const pl = Math.max(r.w - r.tol, 0) * a / 3, ph = (r.w + r.tol) * b / 3;
+    lo += pl; hi += ph;
+    if (hit) hits.push({ t: r.t, n1: r.n1, w: r.w, mkt: m, lo: pl, hi: ph, hit });
+  }
+  hits.sort((x, y) => y.w - x.w);
+  return { lo, hi: Math.min(hi, 100), hitNav, unknownNav, hits, count: f.count };
+}
+export function fundMarkets(funds: Fund[]) {
+  const acc: Record<string, number> = {};
+  funds.forEach((f) => f.rows.forEach((r) => {
+    if (r.group) { const tot = r.mix ? Object.values(r.mix).reduce((a, v) => a + v, 0) : 0; if (tot) Object.entries(r.mix!).forEach(([c, v]) => { const m = CUR_MKT[c]; if (m) acc[m] = (acc[m] || 0) + (v * r.w / tot) / funds.length; }); return; }
+    const m = marketOf(r); if (m) acc[m] = (acc[m] || 0) + r.w / funds.length; }));
+  return Object.entries(acc).sort((a, b) => b[1] - a[1]);
+}
+
+/* ---------- funds found in SEC Form N-PORT filings ---------- */
+export type SecFund = { ticker: string; name: string; registrant: string; asof: string | null; filed: string | null; url: string; holdings: { name: string; ticker: string; cur: string; ctry: string | null; cat: string | null; pct: number }[] };
+export function fundFromSec(d: SecFund, rules = T.rules): Fund {
+  const rows: Row[] = d.holdings.map((h) => {
+    const t = (h.ticker || "").toUpperCase(); const cur = (h.cur || "").toUpperCase();
+    const base = { t: t || h.name.slice(0, 12), n1: h.name, w: h.pct, tol: 0.005, cur, ctry: h.ctry } as any;
+    if (t && G[t]) return { ...G[t], ...base, tier: G[t].tier, sev: G[t].sev, dir: G[t].dir };
+    if (rules[cur]) return { ...base, tier: "screened", sev: rules[cur], dir: "downside" };
+    return { ...base, tier: "open", sev: { POL: [0, 3], ECO: [0, 3], TEC: [0, 3], ENV: [0, 3] }, dir: "undetermined" };
+  });
+  const cov = { assessed: 0, screened: 0, open: 0 } as Record<Tier, number>; const cnt = { assessed: 0, screened: 0, open: 0 } as Record<Tier, number>;
+  rows.forEach((r) => { cov[r.tier] += r.w; cnt[r.tier]++; });
+  return { id: d.ticker, name: d.name, issuer: d.registrant || "SEC filer", asof: d.asof ? `Form N-PORT, period ${d.asof}` : "Form N-PORT", src: `SEC Form N-PORT filed ${d.filed ?? "n/a"}`, url: d.url, count: rows.length, coverage: cov, counts: cnt, rows, uploaded: true };
 }
